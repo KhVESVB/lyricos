@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "id": "demo-thanks",
+  "slug": "thankful-heart",
+  "status": "published",
+  "demo": true,
+  "originalTitle": "Вдячне серце",
+  "authors": [
+    "LyricOS demo"
+  ],
+  "composers": [],
+  "year": 2026,
+  "categories": [
+    "thanksgiving"
+  ],
+  "tags": [
+    "grace"
+  ],
+  "scripture": [
+    "Psalm 100:4"
+  ],
+  "source": "Original illustrative test text, not church repertoire.",
+  "copyright": "Original demonstration text and generic chord exercise; replace before launch.",
+  "dateAdded": "2026-12-25",
+  "translations": {
+    "uk": {
+      "title": "Вдячне серце",
+      "alternativeTitles": [],
+      "sections": [
+        {
+          "id": "uk-v1",
+          "type": "verse",
+          "number": 1,
+          "pairKey": "v1",
+          "lines": [
+            "За кожну зустріч і усмішку",
+            "За мирний дім і кожен дар",
+            "Сьогодні дякую Тобі",
+            "І хочу щедро послужити."
+          ]
+        },
+        {
+          "id": "uk-c",
+          "type": "chorus",
+          "pairKey": "c",
+          "lines": [
+            "Сьогодні дякую Тобі",
+            "І хочу щедро послужити."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "uk-v1",
+        "uk-c"
+      ],
+      "music": {
+        "originalKey": "G",
+        "bpm": 76,
+        "timeSignature": "4/4",
+        "charts": {
+          "uk-v1": [
+            "[G]За кожну зустріч і усмішку",
+            "[C]За мирний дім і кожен дар",
+            "[D]Сьогодні дякую Тобі",
+            "[Em]І хочу щедро послужити."
+          ],
+          "uk-c": [
+            "[C]Сьогодні дякую Тобі",
+            "[G]І хочу щедро послужити."
+          ]
+        },
+        "externalLinks": []
+      }
+    },
+    "ru": {
+      "title": "Благодарное сердце",
+      "alternativeTitles": [],
+      "sections": [
+        {
+          "id": "ru-v1",
+          "type": "verse",
+          "number": 1,
+          "pairKey": "v1",
+          "lines": [
+            "За каждую встречу и улыбку",
+            "За мирный дом и каждый дар",
+            "Сегодня благодарю Тебя",
+            "И хочу щедро послужить."
+          ]
+        },
+        {
+          "id": "ru-c",
+          "type": "chorus",
+          "pairKey": "c",
+          "lines": [
+            "Сегодня благодарю Тебя",
+            "И хочу щедро послужить."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "ru-v1",
+        "ru-c"
+      ],
+      "music": {
+        "originalKey": "G",
+        "bpm": 76,
+        "timeSignature": "4/4",
+        "charts": {
+          "ru-v1": [
+            "[G]За каждую встречу и улыбку",
+            "[C]За мирный дом и каждый дар",
+            "[D]Сегодня благодарю Тебя",
+            "[Em]И хочу щедро послужить."
+          ],
+          "ru-c": [
+            "[C]Сегодня благодарю Тебя",
+            "[G]И хочу щедро послужить."
+          ]
+        },
+        "externalLinks": []
+      }
+    },
+    "ro": {
+      "title": "Inimă mulțumitoare",
+      "alternativeTitles": [],
+      "sections": [
+        {
+          "id": "ro-v1",
+          "type": "verse",
+          "number": 1,
+          "pairKey": "v1",
+          "lines": [
+            "Pentru întâlniri și zâmbete",
+            "Pentru un cămin plin de pace",
+            "Astăzi Îți aduc mulțumire",
+            "Și vreau să slujesc cu drag."
+          ]
+        },
+        {
+          "id": "ro-c",
+          "type": "chorus",
+          "pairKey": "c",
+          "lines": [
+            "Astăzi Îți aduc mulțumire",
+            "Și vreau să slujesc cu drag."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "ro-v1",
+        "ro-c"
+      ],
+      "music": {
+        "originalKey": "G",
+        "bpm": 76,
+        "timeSignature": "4/4",
+        "charts": {
+          "ro-v1": [
+            "[G]Pentru întâlniri și zâmbete",
+            "[C]Pentru un cămin plin de pace",
+            "[D]Astăzi Îți aduc mulțumire",
+            "[Em]Și vreau să slujesc cu drag."
+          ],
+          "ro-c": [
+            "[C]Astăzi Îți aduc mulțumire",
+            "[G]Și vreau să slujesc cu drag."
+          ]
+        },
+        "externalLinks": []
+      }
+    }
+  }
+}

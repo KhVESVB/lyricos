@@ -1,0 +1,6 @@
+dist/
+.env
+*.pem
+admin/roles.json
+node_modules/
+.DS_Store

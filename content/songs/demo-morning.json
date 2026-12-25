@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "id": "demo-morning",
+  "slug": "morning-prayer",
+  "status": "published",
+  "demo": true,
+  "originalTitle": "Ранкова молитва",
+  "authors": [
+    "LyricOS demo"
+  ],
+  "composers": [],
+  "year": 2026,
+  "categories": [
+    "prayer"
+  ],
+  "tags": [
+    "peace"
+  ],
+  "scripture": [
+    "Psalm 5:3"
+  ],
+  "source": "Original illustrative test text, not church repertoire.",
+  "copyright": "Original demonstration text and generic chord exercise; replace before launch.",
+  "dateAdded": "2026-12-25",
+  "translations": {
+    "uk": {
+      "title": "Ранкова молитва",
+      "alternativeTitles": [],
+      "sections": [
+        {
+          "id": "uk-v1",
+          "type": "verse",
+          "number": 1,
+          "pairKey": "v1",
+          "lines": [
+            "У тиху мить нового дня",
+            "До Тебе серце піднімаю.",
+            "За світло, хліб і добрий час",
+            "Тобі подяку залишаю."
+          ]
+        },
+        {
+          "id": "uk-c",
+          "type": "chorus",
+          "pairKey": "c",
+          "lines": [
+            "За світло, хліб і добрий час",
+            "Тобі подяку залишаю."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "uk-v1",
+        "uk-c"
+      ],
+      "music": {
+        "originalKey": "G",
+        "bpm": 76,
+        "timeSignature": "4/4",
+        "charts": {
+          "uk-v1": [
+            "[G]У тиху мить нового дня",
+            "[C]До Тебе серце піднімаю.",
+            "[D]За світло, хліб і добрий час",
+            "[Em]Тобі подяку залишаю."
+          ],
+          "uk-c": [
+            "[C]За світло, хліб і добрий час",
+            "[G]Тобі подяку залишаю."
+          ]
+        },
+        "externalLinks": []
+      }
+    },
+    "ru": {
+      "title": "Утренняя молитва",
+      "alternativeTitles": [],
+      "sections": [
+        {
+          "id": "ru-v1",
+          "type": "verse",
+          "number": 1,
+          "pairKey": "v1",
+          "lines": [
+            "В тишине начала дня",
+            "К Тебе обращается сердце.",
+            "За свет и хлеб благодарю",
+            "И миром делиться учусь."
+          ]
+        },
+        {
+          "id": "ru-c",
+          "type": "chorus",
+          "pairKey": "c",
+          "lines": [
+            "За свет и хлеб благодарю",
+            "И миром делиться учусь."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "ru-v1",
+        "ru-c"
+      ],
+      "music": {
+        "originalKey": "G",
+        "bpm": 76,
+        "timeSignature": "4/4",
+        "charts": {
+          "ru-v1": [
+            "[G]В тишине начала дня",
+            "[C]К Тебе обращается сердце.",
+            "[D]За свет и хлеб благодарю",
+            "[Em]И миром делиться учусь."
+          ],
+          "ru-c": [
+            "[C]За свет и хлеб благодарю",
+            "[G]И миром делиться учусь."
+          ]
+        },
+        "externalLinks": []
+      }
+    },
+    "ro": {
+      "title": "Rugăciune de dimineață",
+      "alternativeTitles": [],
+      "sections": [
+        {
+          "id": "ro-v1",
+          "type": "verse",
+          "number": 1,
+          "pairKey": "v1",
+          "lines": [
+            "În liniștea unui nou răsărit",
+            "Îmi îndrept inima spre Tine.",
+            "Pentru lumină și pâinea de azi",
+            "Îți mulțumesc cu bucurie."
+          ]
+        },
+        {
+          "id": "ro-c",
+          "type": "chorus",
+          "pairKey": "c",
+          "lines": [
+            "Pentru lumină și pâinea de azi",
+            "Îți mulțumesc cu bucurie."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "ro-v1",
+        "ro-c"
+      ],
+      "music": {
+        "originalKey": "G",
+        "bpm": 76,
+        "timeSignature": "4/4",
+        "charts": {
+          "ro-v1": [
+            "[G]În liniștea unui nou răsărit",
+            "[C]Îmi îndrept inima spre Tine.",
+            "[D]Pentru lumină și pâinea de azi",
+            "[Em]Îți mulțumesc cu bucurie."
+          ],
+          "ro-c": [
+            "[C]Pentru lumină și pâinea de azi",
+            "[G]Îți mulțumesc cu bucurie."
+          ]
+        },
+        "externalLinks": []
+      }
+    }
+  }
+}

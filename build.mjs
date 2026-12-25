@@ -1,0 +1,23 @@
+import fs from 'node:fs/promises';import path from 'node:path';import crypto from 'node:crypto';import {validateSong} from './lib/model.mjs';
+const root=path.resolve('dist'),read=p=>fs.readFile(p,'utf8').then(JSON.parse);
+const church=await read('content/church.json'),categories=await read('content/taxonomy/categories.json'),tags=await read('content/taxonomy/tags.json');const songs=[];
+for(const file of (await fs.readdir('content/songs')).filter(x=>x.endsWith('.json')).sort()){const s=await read('content/songs/'+file);const e=validateSong(s,categories.map(c=>c.id));if((s.tags||[]).some(t=>!tags.some(x=>x.id===t)))e.push('Unknown tag');if(e.length||file!==s.id+'.json')throw Error(file+' '+e.join('; '));if(s.status==='published')songs.push(s)}
+if(new Set(songs.map(s=>s.id)).size!==songs.length)throw Error('Duplicate ID');
+let base=process.env.BASE_PATH||'/';base='/'+base.replace(/^\/+|\/+$/g,'')+(base==='/'?'':'/');if(base==='//')base='/';
+if(!/^\/[a-zA-Z0-9._/-]*$/.test(base))throw Error('Invalid base path');
+await fs.rm(root,{recursive:true,force:true});await fs.mkdir(root,{recursive:true});
+const ver=crypto.createHash('sha256').update(JSON.stringify({church,categories,tags,songs})).update(await fs.readFile('src/app.mjs')).update(await fs.readFile('src/style.css')).update(await fs.readFile('src/sw.js')).update(await fs.readFile('lib/model.mjs')).update(await fs.readFile('build.mjs')).digest('hex').slice(0,12);
+const write=async(p,c)=>{await fs.mkdir(path.dirname(path.join(root,p)),{recursive:true});await fs.writeFile(path.join(root,p),c)};
+const html=route=>`<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#f4f5f7"><meta name="lyricos-base" content="${base}"><title>Пісенник ХВЄ · Cântări CCE</title><link rel="icon" href="${base}icon.svg"><link rel="manifest" href="${base}manifest.webmanifest"><link rel="stylesheet" href="${base}style.css"></head><body><div id="app"><p class="loading">Завантаження… / Se încarcă…</p></div><noscript>Увімкніть JavaScript / Activați JavaScript.</noscript><script type="module" src="${base}app.mjs"></script></body></html>`;
+const routes=['','songs/','categories/','authors/','themes/','scripture/','favourites/','collections/','settings/','about/','presentation/','projector/'];
+for(const s of songs)routes.push('songs/'+s.id+'/', 'songs/'+s.id+'/'+s.slug+'/');
+for(const r of routes)await write(r+'index.html',html(r));
+await write('404.html',html(''));
+await write('data.json',JSON.stringify({version:ver,church,categories,tags,songs}));
+await fs.copyFile('src/app.mjs',root+'/app.mjs');await fs.copyFile('src/style.css',root+'/style.css');await fs.copyFile('lib/model.mjs',root+'/model.mjs');
+await fs.copyFile('src/icon.svg',root+'/icon.svg');await fs.copyFile('src/icon-192.png',root+'/icon-192.png');await fs.copyFile('src/icon-512.png',root+'/icon-512.png');
+await write('manifest.webmanifest',JSON.stringify({id:base,name:church.uk.full+' — '+church.uk.title,short_name:church.uk.short,start_url:base,scope:base,display:'standalone',background_color:'#ffffff',theme_color:'#f4f5f7',icons:[{src:base+'icon-192.png',sizes:'192x192',type:'image/png'},{src:base+'icon-512.png',sizes:'512x512',type:'image/png'},{src:base+'icon.svg',sizes:'any',type:'image/svg+xml'}]}));
+const assets=['app.mjs','style.css','model.mjs','data.json','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','404.html'];
+await write('sw.js',(await fs.readFile('src/sw.js','utf8')).replace('__CONFIG__',JSON.stringify({version:ver,base,urls:[...routes,...assets].map(x=>base+x)})));
+await write('robots.txt','User-agent: *\nAllow: /\n');await write('.nojekyll','');
+console.log('Built',songs.length,'published songs,',routes.length,'routes, release',ver,'base',base);

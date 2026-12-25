@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "id": "demo-fellowship",
+  "slug": "together-in-love",
+  "status": "published",
+  "demo": true,
+  "originalTitle": "Разом у любові",
+  "authors": [
+    "LyricOS demo"
+  ],
+  "composers": [],
+  "year": 2026,
+  "categories": [
+    "fellowship"
+  ],
+  "tags": [
+    "peace"
+  ],
+  "scripture": [
+    "John 13:35"
+  ],
+  "source": "Original illustrative test text, not church repertoire.",
+  "copyright": "Original demonstration text and generic chord exercise; replace before launch.",
+  "dateAdded": "2026-12-25",
+  "translations": {
+    "uk": {
+      "title": "Разом у любові",
+      "alternativeTitles": [],
+      "sections": [
+        {
+          "id": "uk-v1",
+          "type": "verse",
+          "number": 1,
+          "pairKey": "v1",
+          "lines": [
+            "Ми вчимося чути ближніх",
+            "І простягати добру руку.",
+            "У спільній молитві й любові",
+            "Нехай зростає наша єдність."
+          ]
+        },
+        {
+          "id": "uk-c",
+          "type": "chorus",
+          "pairKey": "c",
+          "lines": [
+            "У спільній молитві й любові",
+            "Нехай зростає наша єдність."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "uk-v1",
+        "uk-c"
+      ],
+      "music": {
+        "originalKey": "G",
+        "bpm": 76,
+        "timeSignature": "4/4",
+        "charts": {
+          "uk-v1": [
+            "[G]Ми вчимося чути ближніх",
+            "[C]І простягати добру руку.",
+            "[D]У спільній молитві й любові",
+            "[Em]Нехай зростає наша єдність."
+          ],
+          "uk-c": [
+            "[C]У спільній молитві й любові",
+            "[G]Нехай зростає наша єдність."
+          ]
+        },
+        "externalLinks": []
+      }
+    },
+    "ru": {
+      "title": "Вместе в любви",
+      "alternativeTitles": [],
+      "sections": [
+        {
+          "id": "ru-v1",
+          "type": "verse",
+          "number": 1,
+          "pairKey": "v1",
+          "lines": [
+            "Мы учимся слышать ближних",
+            "И протягивать добрую руку.",
+            "В общей молитве и любви",
+            "Пусть растёт наше единство."
+          ]
+        },
+        {
+          "id": "ru-c",
+          "type": "chorus",
+          "pairKey": "c",
+          "lines": [
+            "В общей молитве и любви",
+            "Пусть растёт наше единство."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "ru-v1",
+        "ru-c"
+      ],
+      "music": {
+        "originalKey": "G",
+        "bpm": 76,
+        "timeSignature": "4/4",
+        "charts": {
+          "ru-v1": [
+            "[G]Мы учимся слышать ближних",
+            "[C]И протягивать добрую руку.",
+            "[D]В общей молитве и любви",
+            "[Em]Пусть растёт наше единство."
+          ],
+          "ru-c": [
+            "[C]В общей молитве и любви",
+            "[G]Пусть растёт наше единство."
+          ]
+        },
+        "externalLinks": []
+      }
+    },
+    "ro": {
+      "title": "Împreună în dragoste",
+      "alternativeTitles": [],
+      "sections": [
+        {
+          "id": "ro-v1",
+          "type": "verse",
+          "number": 1,
+          "pairKey": "v1",
+          "lines": [
+            "Învățăm să ascultăm aproapele",
+            "Și să întindem o mână bună.",
+            "În rugăciune și dragoste",
+            "Să crească unitatea noastră."
+          ]
+        },
+        {
+          "id": "ro-c",
+          "type": "chorus",
+          "pairKey": "c",
+          "lines": [
+            "În rugăciune și dragoste",
+            "Să crească unitatea noastră."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "ro-v1",
+        "ro-c"
+      ],
+      "music": {
+        "originalKey": "G",
+        "bpm": 76,
+        "timeSignature": "4/4",
+        "charts": {
+          "ro-v1": [
+            "[G]Învățăm să ascultăm aproapele",
+            "[C]Și să întindem o mână bună.",
+            "[D]În rugăciune și dragoste",
+            "[Em]Să crească unitatea noastră."
+          ],
+          "ro-c": [
+            "[C]În rugăciune și dragoste",
+            "[G]Să crească unitatea noastră."
+          ]
+        },
+        "externalLinks": []
+      }
+    }
+  }
+}

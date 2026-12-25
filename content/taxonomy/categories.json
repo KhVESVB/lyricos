@@ -1,0 +1,134 @@
+[
+  {
+    "id": "praise",
+    "uk": "Прославлення та поклоніння",
+    "ro": "Laudă și închinare",
+    "group": "worship"
+  },
+  {
+    "id": "thanksgiving",
+    "uk": "Подяка",
+    "ro": "Mulțumire",
+    "group": "worship"
+  },
+  {
+    "id": "prayer",
+    "uk": "Молитва",
+    "ro": "Rugăciune",
+    "group": "worship"
+  },
+  {
+    "id": "christian-life",
+    "uk": "Християнське життя",
+    "ro": "Viața creștină",
+    "group": "worship"
+  },
+  {
+    "id": "comfort",
+    "uk": "Потіха та підбадьорення",
+    "ro": "Mângâiere și încurajare",
+    "group": "worship"
+  },
+  {
+    "id": "father",
+    "uk": "Бог Отець",
+    "ro": "Dumnezeu Tatăl",
+    "group": "theology"
+  },
+  {
+    "id": "christ",
+    "uk": "Ісус Христос",
+    "ro": "Isus Hristos",
+    "group": "theology"
+  },
+  {
+    "id": "spirit",
+    "uk": "Святий Дух",
+    "ro": "Duhul Sfânt",
+    "group": "theology"
+  },
+  {
+    "id": "salvation",
+    "uk": "Спасіння",
+    "ro": "Mântuire",
+    "group": "theology"
+  },
+  {
+    "id": "eternity",
+    "uk": "Друге пришестя та вічність",
+    "ro": "A doua venire și veșnicia",
+    "group": "theology"
+  },
+  {
+    "id": "christmas",
+    "uk": "Різдво",
+    "ro": "Crăciun",
+    "group": "calendar"
+  },
+  {
+    "id": "passion",
+    "uk": "Страждання та розп’яття",
+    "ro": "Patimile și răstignirea",
+    "group": "calendar"
+  },
+  {
+    "id": "resurrection",
+    "uk": "Великдень та воскресіння",
+    "ro": "Paște și înviere",
+    "group": "calendar"
+  },
+  {
+    "id": "pentecost",
+    "uk": "П’ятидесятниця",
+    "ro": "Rusalii",
+    "group": "calendar"
+  },
+  {
+    "id": "harvest",
+    "uk": "Свято жнив",
+    "ro": "Sărbătoarea roadelor",
+    "group": "calendar"
+  },
+  {
+    "id": "communion",
+    "uk": "Вечеря Господня",
+    "ro": "Cina Domnului",
+    "group": "ministry"
+  },
+  {
+    "id": "baptism",
+    "uk": "Водне хрещення",
+    "ro": "Botez",
+    "group": "ministry"
+  },
+  {
+    "id": "fellowship",
+    "uk": "Церква та спільність",
+    "ro": "Biserică și părtășie",
+    "group": "ministry"
+  },
+  {
+    "id": "mission",
+    "uk": "Місія та євангелізація",
+    "ro": "Misiune și evanghelizare",
+    "group": "ministry"
+  },
+  {
+    "id": "children",
+    "uk": "Діти та молодь",
+    "ro": "Copii și tineri",
+    "group": "ministry"
+  },
+  {
+    "id": "family",
+    "uk": "Шлюб та сім’я",
+    "ro": "Căsătorie și familie",
+    "group": "ministry"
+  },
+  {
+    "id": "funerals",
+    "uk": "Похорон",
+    "ro": "Înmormântare",
+    "group": "ministry"
+  }
+]

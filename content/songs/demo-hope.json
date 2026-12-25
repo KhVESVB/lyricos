@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "id": "demo-hope",
+  "slug": "hope-on-the-way",
+  "status": "published",
+  "demo": true,
+  "originalTitle": "Надія в дорозі",
+  "authors": [
+    "LyricOS demo"
+  ],
+  "composers": [],
+  "year": 2026,
+  "categories": [
+    "comfort"
+  ],
+  "tags": [
+    "hope"
+  ],
+  "scripture": [
+    "Romans 15:13"
+  ],
+  "source": "Original illustrative test text, not church repertoire.",
+  "copyright": "Original demonstration text and generic chord exercise; replace before launch.",
+  "dateAdded": "2026-12-25",
+  "translations": {
+    "uk": {
+      "title": "Надія в дорозі",
+      "alternativeTitles": [],
+      "sections": [
+        {
+          "id": "uk-v1",
+          "type": "verse",
+          "number": 1,
+          "pairKey": "v1",
+          "lines": [
+            "Коли дорога вкрита тінню",
+            "Надія кличе йти вперед.",
+            "У доброті Твоїй знаходжу",
+            "Маленький промінь для мандрів."
+          ]
+        },
+        {
+          "id": "uk-c",
+          "type": "chorus",
+          "pairKey": "c",
+          "lines": [
+            "У доброті Твоїй знаходжу",
+            "Маленький промінь для мандрів."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "uk-v1",
+        "uk-c"
+      ],
+      "music": {
+        "originalKey": "G",
+        "bpm": 76,
+        "timeSignature": "4/4",
+        "charts": {
+          "uk-v1": [
+            "[G]Коли дорога вкрита тінню",
+            "[C]Надія кличе йти вперед.",
+            "[D]У доброті Твоїй знаходжу",
+            "[Em]Маленький промінь для мандрів."
+          ],
+          "uk-c": [
+            "[C]У доброті Твоїй знаходжу",
+            "[G]Маленький промінь для мандрів."
+          ]
+        },
+        "externalLinks": []
+      }
+    },
+    "ru": {
+      "title": "Надежда в пути",
+      "alternativeTitles": [],
+      "sections": [
+        {
+          "id": "ru-v1",
+          "type": "verse",
+          "number": 1,
+          "pairKey": "v1",
+          "lines": [
+            "Когда дорога скрыта тенью",
+            "Надежда зовёт идти вперёд.",
+            "В Твоей доброте нахожу",
+            "Луч света для моих шагов."
+          ]
+        },
+        {
+          "id": "ru-c",
+          "type": "chorus",
+          "pairKey": "c",
+          "lines": [
+            "В Твоей доброте нахожу",
+            "Луч света для моих шагов."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "ru-v1",
+        "ru-c"
+      ],
+      "music": {
+        "originalKey": "G",
+        "bpm": 76,
+        "timeSignature": "4/4",
+        "charts": {
+          "ru-v1": [
+            "[G]Когда дорога скрыта тенью",
+            "[C]Надежда зовёт идти вперёд.",
+            "[D]В Твоей доброте нахожу",
+            "[Em]Луч света для моих шагов."
+          ],
+          "ru-c": [
+            "[C]В Твоей доброте нахожу",
+            "[G]Луч света для моих шагов."
+          ]
+        },
+        "externalLinks": []
+      }
+    },
+    "ro": {
+      "title": "Speranță pe cale",
+      "alternativeTitles": [],
+      "sections": [
+        {
+          "id": "ro-v1",
+          "type": "verse",
+          "number": 1,
+          "pairKey": "v1",
+          "lines": [
+            "Când drumul se ascunde în umbră",
+            "Speranța mă cheamă înainte.",
+            "În bunătatea Ta găsesc",
+            "O rază pentru pașii mei."
+          ]
+        },
+        {
+          "id": "ro-c",
+          "type": "chorus",
+          "pairKey": "c",
+          "lines": [
+            "În bunătatea Ta găsesc",
+            "O rază pentru pașii mei."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "ro-v1",
+        "ro-c"
+      ],
+      "music": {
+        "originalKey": "G",
+        "bpm": 76,
+        "timeSignature": "4/4",
+        "charts": {
+          "ro-v1": [
+            "[G]Când drumul se ascunde în umbră",
+            "[C]Speranța mă cheamă înainte.",
+            "[D]În bunătatea Ta găsesc",
+            "[Em]O rază pentru pașii mei."
+          ],
+          "ro-c": [
+            "[C]În bunătatea Ta găsesc",
+            "[G]O rază pentru pașii mei."
+          ]
+        },
+        "externalLinks": []
+      }
+    }
+  }
+}
