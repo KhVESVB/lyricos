@@ -10,7 +10,7 @@ This package is intended to be uploaded to a GitHub repository for development a
 - Lightweight DOM harness renders Home, all 10 main destinations, song detail and presentation route; this does not verify layout or real browser APIs.
 - Local-only admin server HTTP smoke test: editor assets/session available, attempted publishing denied.
 - No credentials or admin code in the public dist output.
-- Actual browser launch was blocked (missing Chromium executable); no visual screenshot inspection, live PWA, keyboard, projector, or screen-reader verification. GitHub Actions and public songbook deployment have run successfully; real Google OAuth and the separate GitHub App authentication remain to be tested in production.
+- Actual browser launch was blocked (missing Chromium executable); no visual screenshot inspection, live PWA, keyboard, projector, or screen-reader verification. GitHub Actions and public songbook deployment have run successfully; real Cloudflare Access OTP and the separate GitHub App authentication remain to be tested in production.
 
 ## Scope status
 
@@ -21,7 +21,7 @@ This package is intended to be uploaded to a GitHub repository for development a
 | PWA | Static routes, manifest, versioned precache, SW complete library and status/update | Real browser install, quota handling, atomic update/fallback and offline recovery testing; automatic download on installation, not selective download; no explicit removal UI. |
 | Projection | Local separate window, BroadcastChannel, live/next preview, single/dual mode, playlist and section order, blank, keyboard arrows, line chunking and text settings, size fitting | Actual projector validation, output acknowledgement display/reconnect and multi-operator hardening, line-fit for extremely long content, collection per-entry bilingual language handling; custom order and sequence UX remains basic. |
 | Musician | Optional ChordPro, transposition, lyrics and chords, key reset/preferences/playlist keys, notation, capo, BPM/time signature, silent beat, print, supported guitar shape references and piano pitch-class indicator, HTTPS recording links | Verify all chord suffixes, slash/altered chords, chart anchor rendering after wrap, actual instrument diagrams (guitar text shapes only, limited supported piano types), per-song arrangements and metronome accents beyond four beats; unsupported chord types display no guaranteed fingering. |
-| Admin | Structured section editor, translation tabs, metadata fields, pasted-text parser, local JSON draft/export, optional authenticated publishing service source, role checks, SHA conflict, tag creation API, admin delete/unpublish | Real Google login and GitHub App integration test required, private secret store and hosting, D1 role database, security review/rate limits, duplicate detection across songs, richer validation, draft recovery with current SHA, publication status beyond commit receipt, site settings UI, revision restore via GitHub rather than dashboard. |
+| Admin | Structured section editor, translation tabs, metadata fields, pasted-text parser, local JSON draft/export, optional authenticated publishing service source, role checks, SHA conflict, tag creation API, admin delete/unpublish | Real email login and GitHub App integration test required, private secret store and hosting, D1 role database, security review/rate limits, duplicate detection across songs, richer validation, draft recovery with current SHA, publication status beyond commit receipt, site settings UI, revision restore via GitHub rather than dashboard. |
 | Deployment | GitHub Actions workflow, static build noindex, project base, ID and stable slug | Pages deployed; admin hosting setup, test build failures and recovery, verify noindex behavior, production assets and rights. |
 
 ## Implementation decisions deviating from proposed stack
@@ -32,4 +32,4 @@ Next: upload source, test on local GitHub Pages, resolve all remaining acceptanc
 
 
 ## Online admin update
-The invitation-only Google OAuth / Cloudflare D1 implementation is in admin/worker. The local Node editor remains download-only. Online login and publishing require private setup and a live integration test; the public About link stays disabled until the verified HTTPS origin is configured. See [ADMIN.md](ADMIN.md).
+The invitation-only Cloudflare Access email OTP / D1 implementation is in admin/worker. The local Node editor remains download-only. Online login and publishing require private setup and a live integration test; the public About link stays disabled until the verified HTTPS origin is configured. See [ADMIN.md](ADMIN.md).

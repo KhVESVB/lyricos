@@ -1,7 +1,7 @@
 // Local-only authoring tool. Online administration runs separately in admin/worker.
 import http from 'node:http';
 import fs from 'node:fs/promises';
-if(process.env.AUTHOR_LOCAL!=='1')throw Error('Use AUTHOR_LOCAL=1 for the download-only editor. See docs/ADMIN.md for the separate Google-authenticated online admin service.');
+if(process.env.AUTHOR_LOCAL!=='1')throw Error('Use AUTHOR_LOCAL=1 for the download-only editor. See docs/ADMIN.md for the separate email-authenticated online admin service.');
 const port=Number(process.env.ADMIN_PORT||8787),origin='http://localhost:'+port;
 const categories=JSON.parse(await fs.readFile('content/taxonomy/categories.json','utf8'));
 const tags=JSON.parse(await fs.readFile('content/taxonomy/tags.json','utf8'));

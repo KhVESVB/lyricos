@@ -2,11 +2,7 @@
 import {validateSong,ID} from '../../lib/model.mjs';
 import categories from '../../content/taxonomy/categories.json' with {type:'json'};
 const REPO='KhVESVB/lyricos', BRANCH='main';
-const GOOGLE='https://accounts.google.com/o/oauth2/v2/auth';
-const GOOGLE_TOKEN='https://oauth2.googleapis.com/token';
-const GOOGLE_KEYS='https://www.googleapis.com/oauth2/v3/certs';
-const COOKIE='__Host-lyricos-admin', STATE_COOKIE='__Host-lyricos-state';
-const SESSION_TTL=8*60*60, STATE_TTL=5*60, MAX_BODY=512000;
+const MAX_BODY=512000;
 const encoder=new TextEncoder(), decoder=new TextDecoder();
 const isSHA=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
 const isSub=x=>typeof x==='string'&&x.length>0&&x.length<=255;
@@ -17,13 +13,10 @@ const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const url64=bytes=>b64(bytes).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const fromUrl64=x=>unb64(x.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-x.length%4)%4));
 const encodeJSON=x=>url64(encoder.encode(JSON.stringify(x)));
-const rand=()=>url64(crypto.getRandomValues(new Uint8Array(32)));
 const hash=async x=>url64(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(x))));
 const now=()=>Math.floor(Date.now()/1000);
 const pathname=id=>'content/songs/'+id+'.json';
 const validRole=x=>x==='admin'||x==='editor';
-const parseCookies=req=>Object.fromEntries((req.headers.get('Cookie')||'').split(';').map(x=>x.trim().split(/=(.*)/s).slice(0,2)).filter(x=>x.length===2));
-const cookie=(n,v,age)=>n+'='+v+'; Max-Age='+age+'; Path=/; Secure; HttpOnly; SameSite=Lax';
 class HttpError extends Error {constructor(status,message){super(message);this.status=status}}
 const reject=(status,message)=>{throw new HttpError(status,message)};
 const SECURITY={
@@ -33,10 +26,11 @@ const SECURITY={
  'X-Robots-Tag':'noindex, nofollow','Strict-Transport-Security':'max-age=31536000'
 };
 const reply=(status,value,headers={})=>new Response(JSON.stringify(value),{status,headers:{...SECURITY,'Content-Type':'application/json; charset=utf-8',...headers}});
-function redirect(url,cookies=[]){const headers=new Headers({...SECURITY,Location:url});for(const c of cookies)headers.append('Set-Cookie',c);return new Response(null,{status:303,headers})}
+const validTeam=x=>typeof x==='string'&&/^https:\/\/[a-z0-9][a-z0-9-]*\.cloudflareaccess\.com$/.test(x);
 function configured(env){
  try{const u=new URL(env.ADMIN_ORIGIN);return u.protocol==='https:'&&u.origin===env.ADMIN_ORIGIN&&env.DB&&env.ASSETS&&emailOK(normalizedEmail(env.BOOTSTRAP_ADMIN_EMAIL))&&
-  [env.GOOGLE_CLIENT_ID,env.GOOGLE_CLIENT_SECRET,env.GITHUB_APP_ID,env.GITHUB_INSTALLATION_ID,env.GITHUB_PRIVATE_KEY].every(x=>typeof x==='string'&&x.trim())&&
+  validTeam(env.ACCESS_TEAM_DOMAIN)&&/^[a-f0-9]{64}$/.test(env.ACCESS_AUD||'')&&
+  [env.GITHUB_APP_ID,env.GITHUB_INSTALLATION_ID,env.GITHUB_PRIVATE_KEY].every(x=>typeof x==='string'&&x.trim())&&
   /^\d+$/.test(env.GITHUB_APP_ID)&&/^\d+$/.test(env.GITHUB_INSTALLATION_ID)}catch{return false}
 }
 const cleanOrigin=req=>req.headers.get('Origin');
@@ -55,75 +49,50 @@ async function audit(env,actor,action,target,commit=null){
  try{await run(env,'INSERT INTO audit(at,actor,action,target,commit_sha) VALUES(?,?,?,?,?)',now(),actor,action,target,commit);return true}
  catch{console.error('LyricOS private audit write failed');return false}
 }
-async function session(req,env){
- const raw=parseCookies(req)[COOKIE];if(!raw||!/^[\w-]{43}$/.test(raw))return null;
- const digest=await hash(raw);
- const row=await get(env,'SELECT s.email,s.google_sub,s.csrf,m.role FROM sessions s JOIN members m ON s.email=m.email AND s.google_sub=m.google_sub WHERE s.token_hash=? AND s.expires>?',digest,now());
- return row&&validRole(row.role)?{...row,digest,owner:row.email===normalizedEmail(env.BOOTSTRAP_ADMIN_EMAIL)}:null;
+// The existing D1 schema's google_sub column is retained for compatibility
+// with the already initialized database; it now stores the Access subject.
+async function session(profile,env,{bootstrap=false}={}){
+ if(!profile||profile.exp<=now())return null;
+ const owner=profile.email===normalizedEmail(env.BOOTSTRAP_ADMIN_EMAIL);
+ if(owner&&bootstrap)await run(env,'INSERT INTO members(email,role,created_at) VALUES(?,?,?) ON CONFLICT(email) DO NOTHING',profile.email,'admin',profile.iat);
+ if(bootstrap){
+  const bound=await get(env,'UPDATE members SET google_sub=? WHERE email=? AND google_sub IS NULL AND created_at<=? RETURNING role',profile.sub,profile.email,profile.iat);
+  if(bound)await audit(env,profile.email,'activate-invitation',profile.email);
+ }
+ const row=await get(env,'SELECT email,role FROM members WHERE email=? AND google_sub=? AND created_at<=?',profile.email,profile.sub,profile.iat);
+ return row&&validRole(row.role)?{...row,csrf:profile.csrf,owner}:null;
 }
 function requireAdmin(s){if(s.role!=='admin')reject(403,'Administrator required')}
 function checkMutation(req,s,env){
  if(cleanOrigin(req)!==env.ADMIN_ORIGIN||req.headers.get('X-LyricOS-CSRF')!==s.csrf)reject(403,'Invalid request origin or CSRF token')
 }
-async function login(req,env){
- const bucket=Math.floor(now()/STATE_TTL),ip=req.headers.get('CF-Connecting-IP')||'local-test';
- const ipKey=await hash(env.GOOGLE_CLIENT_SECRET+':'+ip);
- await run(env,'DELETE FROM login_buckets WHERE bucket<?',bucket-1);
- const limit=await get(env,'INSERT INTO login_buckets(bucket,client,count) VALUES(?,?,1) ON CONFLICT(bucket,client) DO UPDATE SET count=count+1 WHERE count<15 RETURNING count',bucket,ipKey);
- if(!limit)reject(429,'Too many sign-in attempts. Try again in five minutes.');
- const state=rand(),verifier=rand(),nonce=rand();
- await run(env,'DELETE FROM oauth_pending WHERE expires<?',now());
- await run(env,'DELETE FROM sessions WHERE expires<?',now());
- await run(env,'INSERT INTO oauth_pending(token_hash,verifier,nonce,expires) VALUES(?,?,?,?)',await hash(state),verifier,nonce,now()+STATE_TTL);
- return redirect(GOOGLE+'?'+new URLSearchParams({
-  client_id:env.GOOGLE_CLIENT_ID,redirect_uri:env.ADMIN_ORIGIN+'/google-callback',response_type:'code',
-  scope:'openid email',state,nonce,code_challenge:await hash(verifier),code_challenge_method:'S256',prompt:'select_account'
- }),[cookie(STATE_COOKIE,state,STATE_TTL)]);
-}
-export async function verifyGoogleIdToken(token,env,nonce,fetcher=fetch){
- if(typeof token!=='string'||token.length>16000)reject(403,'Invalid Google sign-in');
- const parts=token.split('.');if(parts.length!==3)reject(403,'Invalid Google sign-in');
- let header,claims;try{header=JSON.parse(decoder.decode(fromUrl64(parts[0])));claims=JSON.parse(decoder.decode(fromUrl64(parts[1])))}catch{reject(403,'Invalid Google sign-in')}
- if(header.alg!=='RS256'||typeof header.kid!=='string')reject(403,'Invalid Google signing algorithm');
- const response=await fetcher(GOOGLE_KEYS,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});
- if(!response.ok)reject(502,'Google signing keys unavailable');
- const keys=(await response.json()).keys;
- const jwk=Array.isArray(keys)&&keys.find(k=>k.kid===header.kid&&k.kty==='RSA'&&(!k.alg||k.alg==='RS256')&&(!k.use||k.use==='sig'));
- if(!jwk)reject(403,'Unrecognized Google signing key');
- const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
- if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,fromUrl64(parts[2]),encoder.encode(parts[0]+'.'+parts[1])))reject(403,'Invalid Google signature');
- const t=now(),aud=Array.isArray(claims.aud)?claims.aud:[claims.aud];
- if(!['https://accounts.google.com','accounts.google.com'].includes(claims.iss)||!aud.includes(env.GOOGLE_CLIENT_ID)||(aud.length>1&&claims.azp!==env.GOOGLE_CLIENT_ID)||(claims.azp&&claims.azp!==env.GOOGLE_CLIENT_ID)||
-  !Number.isFinite(claims.exp)||claims.exp<=t||!Number.isFinite(claims.iat)||claims.iat>t+60||claims.iat<t-600||claims.nonce!==nonce||!isSub(claims.sub)||claims.email_verified!==true)
-  reject(403,'Invalid or expired Google identity');
- const email=normalizedEmail(claims.email);
- // Gmail and authenticated Google Workspace domains are authoritative for email ownership.
- if(!emailOK(email)||(!email.endsWith('@gmail.com')&&!(typeof claims.hd==='string'&&claims.hd.length>0&&email.endsWith('@'+claims.hd.toLowerCase()))))reject(403,'A verified Gmail or Google Workspace address is required');
- return {email,sub:claims.sub};
-}
-async function callback(req,env,fetcher){
- const u=new URL(req.url),state=u.searchParams.get('state'),code=u.searchParams.get('code');
- if(!state||!/^[\w-]{43}$/.test(state)||state!==parseCookies(req)[STATE_COOKIE]||!code||code.length>4000)reject(403,'Invalid or expired Google sign-in. Start again.');
- // Deletes the state atomically; a reused code or callback cannot create a session.
- const pending=await get(env,'DELETE FROM oauth_pending WHERE token_hash=? AND expires>? RETURNING verifier,nonce',await hash(state),now());
- if(!pending)reject(403,'Invalid or expired Google sign-in. Start again.');
- const response=await fetcher(GOOGLE_TOKEN,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({
-  code,client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:env.ADMIN_ORIGIN+'/google-callback',grant_type:'authorization_code',code_verifier:pending.verifier
- }),redirect:'error',signal:AbortSignal.timeout(15000)});
- if(!response.ok)reject(403,'Google sign-in failed');
- const profile=await verifyGoogleIdToken((await response.json()).id_token,env,pending.nonce,fetcher);
- if(profile.email===normalizedEmail(env.BOOTSTRAP_ADMIN_EMAIL)){
-  await run(env,'INSERT INTO members(email,role,created_at) VALUES(?,?,?) ON CONFLICT(email) DO NOTHING',profile.email,'admin',now());
+// Access sends the application JWT after authenticating the email OTP at the edge.
+// Never trust the plain email header or a token from another Access application.
+export async function verifyAccessToken(token,env,fetcher=fetch,keyCache=new Map()){
+ if(!validTeam(env.ACCESS_TEAM_DOMAIN)||typeof token!=='string'||token.length>16000)reject(403,'Invalid email sign-in');
+ const parts=token.split('.');
+ if(parts.length!==3||parts.some(p=>!p||!/^[A-Za-z0-9_-]+$/.test(p)))reject(403,'Invalid email sign-in');
+ let header,claims;try{header=JSON.parse(decoder.decode(fromUrl64(parts[0])));claims=JSON.parse(decoder.decode(fromUrl64(parts[1])))}catch{reject(403,'Invalid email sign-in')}
+ if(!header||header.alg!=='RS256'||typeof header.kid!=='string'||!claims)reject(403,'Invalid Access signing algorithm');
+ const t=now(),aud=Array.isArray(claims.aud)?claims.aud:[claims.aud],email=normalizedEmail(claims.email);
+ if(claims.iss!==env.ACCESS_TEAM_DOMAIN||claims.type!=='app'||!aud.includes(env.ACCESS_AUD)||!Number.isFinite(claims.exp)||claims.exp<=t||
+  !Number.isFinite(claims.iat)||claims.iat>t+60||claims.iat>=claims.exp||(claims.nbf!==undefined&&(!Number.isFinite(claims.nbf)||claims.nbf>t))||
+  !isSub(claims.sub)||!emailOK(email)||claims.common_name)reject(403,'Invalid or expired email identity');
+ let cached=keyCache.get(env.ACCESS_TEAM_DOMAIN);
+ if(!cached||cached.exp<=t){
+  const response=await fetcher(env.ACCESS_TEAM_DOMAIN+'/cdn-cgi/access/certs',{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});
+  if(!response.ok)reject(502,'Access signing keys unavailable');
+  const keys=(await response.json()).keys;if(!Array.isArray(keys))reject(502,'Access signing keys unavailable');
+  cached={keys,exp:t+300};keyCache.set(env.ACCESS_TEAM_DOMAIN,cached);
  }
- // Bind invitation permanently to the immutable Google subject on first successful login.
- const user=await get(env,'UPDATE members SET google_sub=? WHERE email=? AND (google_sub IS NULL OR google_sub=?) RETURNING role',profile.sub,profile.email,profile.sub);
- if(!user||!validRole(user.role))reject(403,'No invitation for this Google account. Ask your LyricOS administrator.');
- const oldSession=parseCookies(req)[COOKIE];
- if(oldSession)await run(env,'DELETE FROM sessions WHERE token_hash=?',await hash(oldSession));
- const raw=rand(),csrf=rand();
- await run(env,'INSERT INTO sessions(token_hash,email,google_sub,csrf,expires) VALUES(?,?,?,?,?)',await hash(raw),profile.email,profile.sub,csrf,now()+SESSION_TTL);
- await audit(env,profile.email,'login','session');
- return redirect('/',[cookie(COOKIE,raw,SESSION_TTL),cookie(STATE_COOKIE,'',0)]);
+ const jwk=cached.keys.find(k=>k.kid===header.kid&&k.kty==='RSA'&&(!k.alg||k.alg==='RS256')&&(!k.use||k.use==='sig'));
+ if(!jwk)reject(403,'Unrecognized Access signing key');
+ let valid=false;try{
+  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  valid=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,fromUrl64(parts[2]),encoder.encode(parts[0]+'.'+parts[1]));
+ }catch{}
+ if(!valid)reject(403,'Invalid Access signature');
+ return {email,sub:claims.sub,iat:claims.iat,exp:claims.exp,csrf:await hash('lyricos-access-csrf:'+token)};
 }
 function derLength(n){if(n<128)return Uint8Array.of(n);const bytes=[];while(n){bytes.unshift(n&255);n>>>=8}return Uint8Array.of(128|bytes.length,...bytes)}
 function concat(...a){const result=new Uint8Array(a.reduce((n,b)=>n+b.length,0));let i=0;for(const b of a){result.set(b,i);i+=b.length}return result}
@@ -138,7 +107,7 @@ function pkcs8(pem){
  return raw;
 }
 export function createWorker(fetcher=fetch){
- let cachedToken;
+ let cachedToken;const keyCache=new Map();
  async function gh(path,token,method='GET',data){
   const res=await fetcher('https://api.github.com'+path,{method,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','User-Agent':'LyricOS-admin','Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data),redirect:'error',signal:AbortSignal.timeout(18000)});
   if(!res.ok){const e=new HttpError(res.status===409||res.status===422?409:res.status===404?404:502,res.status===409||res.status===422?'GitHub revision conflict or rejected write. Reload and retry.':res.status===404?'Not found':'GitHub request failed');e.githubStatus=res.status;throw e}
@@ -174,7 +143,7 @@ export function createWorker(fetcher=fetch){
   const primary=normalizedEmail(env.BOOTSTRAP_ADMIN_EMAIL);
   if(p==='/api/users'&&req.method==='GET')return reply(200,{users:(await all(env,'SELECT email,role,google_sub IS NOT NULL AS active FROM members ORDER BY email')).map(x=>({...x,owner:x.email===primary}))});
   if(p==='/api/users'&&req.method==='POST'){
-   const d=await body(req),email=normalizedEmail(d.email);if(!emailOK(email)||!validRole(d.role))reject(400,'Valid Google email and role required');
+   const d=await body(req),email=normalizedEmail(d.email);if(!emailOK(email)||!validRole(d.role))reject(400,'Valid email and role required');
    if(email===primary)reject(403,'Primary administrator cannot be modified');
    const action=d.action;if(action==='invite'){
     const created=await get(env,'INSERT INTO members(email,role,created_at) VALUES(?,?,?) ON CONFLICT(email) DO NOTHING RETURNING email',email,d.role,now());if(!created)reject(409,'This email is already invited');
@@ -185,7 +154,7 @@ export function createWorker(fetcher=fetch){
   }
   if(p==='/api/users/revoke'&&req.method==='POST'){
    const email=normalizedEmail((await body(req)).email);if(!emailOK(email))reject(400,'Invalid email');if(email===primary)reject(403,'Primary administrator cannot be removed');
-   // D1 batch is atomic, so revoked members cannot reuse their previous sessions.
+   // D1 membership removal immediately denies role-protected access; clear any legacy sessions too.
    await env.DB.batch([env.DB.prepare('DELETE FROM sessions WHERE email=?').bind(email),env.DB.prepare('DELETE FROM members WHERE email=?').bind(email)]);
    await audit(env,s.email,'revoke',email);return reply(200,{ok:true});
   }
@@ -201,16 +170,16 @@ export function createWorker(fetcher=fetch){
     if(method==='GET'&&['/','/editor.mjs','/style.css','/model.mjs'].includes(p)){
      const r=await env.ASSETS.fetch(new Request(new URL(p,env.ADMIN_ORIGIN),{method:'GET'}));const headers=new Headers(r.headers);for(const [k,v] of Object.entries(SECURITY))headers.set(k,v);return new Response(r.body,{status:r.status,headers});
     }
-    if(method==='GET'&&p==='/login')return await login(req,env);
-    if(method==='GET'&&p==='/google-callback')return await callback(req,env,fetcher);
-    const s=await session(req,env);
-    if(p==='/api/session'&&method==='GET')return reply(200,{local:false,provider:'google',role:s?.role||null,login:s?.email||null,csrf:s?.csrf||null,owner:s?.owner||false});
+    const assertion=req.headers.get('Cf-Access-Jwt-Assertion');
+    const profile=assertion?await verifyAccessToken(assertion,env,fetcher,keyCache):null;
+    const s=await session(profile,env,{bootstrap:p==='/api/session'&&method==='GET'});
+    if(p==='/api/session'&&method==='GET')return reply(200,{local:false,provider:'email',role:s?.role||null,login:s?.email||null,csrf:s?.csrf||null,owner:s?.owner||false});
     if(p==='/api/categories'&&method==='GET')return reply(200,categories);
-    if(!s)reject(401,'Sign in with an invited Google account');
+    if(!s)reject(401,'Sign in with an invited email address');
     if(method==='POST')checkMutation(req,s,env);
     if(p==='/api/logout'&&method==='POST'){
-      await run(env,'DELETE FROM sessions WHERE token_hash=?',s.digest);
-      return reply(200,{ok:true},{'Set-Cookie':cookie(COOKIE,'',0)});
+      await audit(env,s.email,'logout','access');
+      return reply(200,{ok:true});
     }
     if(p.startsWith('/api/users'))return await users(req,env,s,p);
     if(!['GET','POST'].includes(method))reject(405,'Method not allowed');
@@ -225,7 +194,7 @@ export function createWorker(fetcher=fetch){
      if(typeof id!=='string'||!ID.test(id)||typeof uk!=='string'||typeof ro!=='string'||!uk.trim()||!ro.trim()||uk.length>100||ro.length>100)reject(400,'Invalid tag');
      const f=await tags(t),list=f.data;if(list.some(x=>x.id===id||x.uk.toLowerCase()===uk.trim().toLowerCase()||x.ro.toLowerCase()===ro.trim().toLowerCase()))reject(409,'Duplicate tag');
      list.push({id,uk:uk.trim(),ro:ro.trim()});
-     if(!await session(req,env))reject(403,'Access was revoked');
+     if(!await session(profile,env))reject(403,'Access was revoked');
      const d=await gh(contents('content/taxonomy/tags.json'),t,'PUT',{message:'LyricOS: add tag '+id,branch:BRANCH,sha:f.sha,content:b64(encoder.encode(JSON.stringify(list,null,2)+'\n'))});
      await audit(env,s.email,'tag',id,d.commit?.sha||null);return reply(200,list);
     }
@@ -242,7 +211,7 @@ export function createWorker(fetcher=fetch){
      if(!old&&song.status!=='published')reject(400,'Only existing songs can be unpublished');
      song.dateAdded=old?.song.dateAdded||new Date().toISOString().slice(0,10);
      // Re-check the current session/role immediately before the irreversible repository write.
-     const active=await session(req,env);if(!active||(song.status==='unpublished'&&active.role!=='admin'))reject(403,'Access was revoked');
+     const active=await session(profile,env);if(!active||(song.status==='unpublished'&&active.role!=='admin'))reject(403,'Access was revoked');
      const commit=await gh(contents(pathname(song.id)),t,'PUT',{message:'LyricOS: '+(song.status==='unpublished'?'unpublish ':'publish ')+song.id,branch:BRANCH,content:b64(encoder.encode(JSON.stringify(song,null,2)+'\n')),...(old?{sha:old.sha}:{})});
      const logged=await audit(env,s.email,song.status==='published'?'publish':'unpublish',song.id,commit.commit.sha);
      return reply(200,{sha:commit.content.sha,commit:commit.commit.sha,status:'committed-not-deployed',auditLogged:logged});
@@ -250,7 +219,7 @@ export function createWorker(fetcher=fetch){
     if(p==='/api/delete'&&method==='POST'){
      requireAdmin(s);const {id,sha}=await body(req);if(typeof id!=='string'||!ID.test(id)||!isSHA(sha))reject(400,'Invalid ID or revision');
      const old=await loadSong(id,t);if(old?.sha!==sha)reject(409,'Revision conflict');
-     const active=await session(req,env);if(active?.role!=='admin')reject(403,'Administrator required');
+     const active=await session(profile,env);if(active?.role!=='admin')reject(403,'Administrator required');
      const d=await gh(contents(pathname(id)),t,'DELETE',{branch:BRANCH,sha,message:'LyricOS: delete '+id});
      const logged=await audit(env,s.email,'delete',id,d.commit.sha);return reply(200,{commit:d.commit.sha,auditLogged:logged});
     }

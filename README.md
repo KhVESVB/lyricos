@@ -19,7 +19,7 @@ GitHub-ready **development preview**, version 0.1.0. This is a functioning stati
    - PowerShell: `$env:AUTHOR_LOCAL='1'; npm run admin`
    - macOS/Linux: `AUTHOR_LOCAL=1 npm run admin`
    - Open http://localhost:8787. Create/edit song, download JSON, place it in `content/songs/`, commit to GitHub.
-4. For online invitation-only Google Sign-In and direct publishing, see [secure admin setup](docs/ADMIN.md). The separate Cloudflare Worker requires a configured D1 database, Google OAuth client and repository-scoped GitHub App. The service is not live until configured and tested. Do NOT upload secrets to the Pages repository.
+4. For online invitation-only passwordless email sign-in and direct publishing, see [secure admin setup](docs/ADMIN.md). The separate Cloudflare Worker requires a configured D1 database, Cloudflare Access application with One-time PIN and repository-scoped GitHub App. The service is not live until configured and tested. Do NOT upload secrets to the Pages repository.
 
 ## Files
 
@@ -29,7 +29,7 @@ GitHub-ready **development preview**, version 0.1.0. This is a functioning stati
 - `src/` — text-only browser application, styles, functional app icon, offline service worker.
 - `lib/model.mjs` — content validation, multilingual search, chord and text-import logic.
 - `build.mjs` — dependency-free static site generator.
-- `admin/` — local visual editor and separately deployable Google-authenticated Cloudflare Worker (unconfigured).
+- `admin/` — local visual editor and separately deployable email-authenticated Cloudflare Worker (unconfigured).
 - `.github/workflows/deploy.yml` — tests, build, automatic GitHub Pages deployment on main.
 - `tests/` — automated Node unit, build and lightweight DOM-render tests.
 - `docs/SPECIFICATION.md` — approved 35-decision product baseline.

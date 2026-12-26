@@ -1,4 +1,4 @@
-# LyricOS administration — Google sign-in, invitation only
+# LyricOS administration — Passwordless email, invitation only
 
 The public hymnbook remains on GitHub Pages. The separate online admin service in
 `admin/worker/` is designed for Cloudflare Workers and its persistent D1 database.
@@ -8,10 +8,13 @@ been added to `content/church.json`. No secret or invitation is stored in public
 
 ## Approved access design
 
-- Primary administrator: a verified Google account, configured privately as a secret.
-- Invite-only: an administrator adds the exact Gmail or Google Workspace address and chooses
-  Administrator or Editor. Google identity is verified using signed ID tokens; the first login
-  binds the invitation to Google's immutable subject. Share the admin URL privately with the invitee.
+- Primary administrator: a verified email address, configured privately as a secret.
+- Invite-only: an administrator adds the exact email address in LyricOS and chooses
+  Administrator or Editor. Also add the same email to the Cloudflare Access application
+  allowlist. Cloudflare emails the one-time PIN and signs an application JWT; LyricOS
+  verifies that token and binds the invitation to its Access subject. Share the admin URL
+  privately with the invitee. Do not use an Everyone or Bypass policy. New invitations
+  require these two allowlist steps; no broad Access-management API credential is needed.
 - Administrators may manage invitations, change roles, revoke access, publish, unpublish and delete.
   The primary administrator cannot be demoted or removed via the panel.
 - Editors may add, edit and directly publish songs and create thematic tags. They cannot
@@ -71,29 +74,51 @@ Use the main branch and project root, with these settings:
   and shared model code; song-only commits don't need to redeploy the Worker.
 
 If the first build runs before the variable is added, it intentionally fails.
-Add the variable in the Build settings and retry. Keep all Google and GitHub
-credentials in the Worker's **runtime Secrets**, never in build variables.
+Add the variable in the Build settings and retry. Keep all Access and GitHub
+configuration in the Worker's **runtime Secrets**, never in build variables.
 Confirm the deployment uses the existing database binding named `DB`.
 The service remains setup-required until its runtime secret configuration is complete.
 
-## Step 2 — Google OAuth client
+## Step 2 — Cloudflare Access: one-time PIN
 
-In the church-controlled [Google Cloud console](https://console.cloud.google.com/),
-create or select a project and configure Google Auth Platform for a web application.
-Use only the basic OpenID and email scopes. Configure the OAuth client with:
+Use [Cloudflare Zero Trust](https://one.dash.cloudflare.com/) with the existing
+account. Choose the free plan (currently limited to 50 users) if appropriate;
+do not activate a paid plan without approval. Set up a team name.
 
-- Authorized redirect URI: the exact admin HTTPS origin followed by `/google-callback`.
-- If Google requests an authorized JavaScript origin, use that same origin without a path.
+1. In Zero Trust, configure the One-time PIN identity provider under
+   Integrations → Identity providers (the menu may also be called Settings →
+   Authentication). See [One-time PIN](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/).
+2. Protect **only** the LyricOS admin Worker, not the public hymnbook or every
+   Worker. Use the Worker's Access or Domains & Routes settings, or create a
+   hostname-based self-hosted Access application for its exact workers.dev
+   hostname. See [Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
+3. Set an Allow policy with **Emails** containing only the approved primary
+   administrator address initially. Do not use Everyone, Bypass, service tokens,
+   or unrestricted email domains. Require or select One-time PIN as the only
+   login method in the application. Use an eight-hour or shorter session.
+4. Record the team's exact HTTPS origin ending in `cloudflareaccess.com` and
+   the application Audience (AUD) tag. Obtain the AUD from the specific Access
+   application's Additional settings. Neither value is a password; configure
+   both privately as runtime settings.
+5. Cloudflare delivers the codes; there is no separate email provider, Google
+   Cloud project, or password database.
 
-An OAuth app in Testing mode only permits Google test users. To support invitation
-management entirely in LyricOS, configure Google's external production access for
-the basic scopes and satisfy Google's branding/domain requirements. Do not claim
-the app is verified if Google has not approved it. If production approval requires
-additional steps, keep Google test-user access restricted in the interim. Google
-does not need access to Gmail messages or to the GitHub repository.
+LyricOS validates each signed Access application token against the expected
+team's public signing keys, audience and expiry. It rejects service/global
+tokens and unverified email headers. The membership table is checked before
+every protected API operation and rechecked before public writes. The first
+login activates an invited member; the existing schema's legacy `google_sub`
+column name now stores the Access subject, avoiding a database migration for
+this previously unconfigured deployment. The old OAuth tables are unused, and
+the old Google sign-in endpoints are removed. Do not reuse this transition on
+an installation that already has Google-bound members without a migration.
 
-See [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect).
-The client secret stays in the private Worker configuration.
+For every added editor or administrator, invite in the LyricOS panel and add
+the email to the Access policy. Neither allowlist alone is sufficient. To
+revoke access, remove from LyricOS (effective for role-protected operations
+immediately) and remove from the Cloudflare policy; revoke Access sessions
+there if necessary. The user-facing logout routes to Access's logout endpoint.
+There is intentionally no broad permission to change Access policies from the app.
 
 ## Step 3 — private repository-scoped GitHub App
 
@@ -101,7 +126,7 @@ Under the repository owner's developer settings, create a **private GitHub App**
 installed on **only KhVESVB/lyricos**. Grant Metadata read and Contents read/write
 permissions, no organization, Actions, administration or secret permissions.
 Generate a private key and record the numeric App ID and numeric installation ID.
-The GitHub App does not need user login/OAuth; Google authenticates editors. The
+The GitHub App does not need user login/OAuth; Cloudflare Access authenticates editors. The
 Worker requests short-lived installation tokens with Contents write permission
 and the single repository restriction. Store the downloaded private PEM securely.
 
@@ -116,15 +141,15 @@ paste credentials into a chat, public issue, source file or browser console.
 ```powershell
 npx wrangler secret put ADMIN_ORIGIN --config wrangler.jsonc
 npx wrangler secret put BOOTSTRAP_ADMIN_EMAIL --config wrangler.jsonc
-npx wrangler secret put GOOGLE_CLIENT_ID --config wrangler.jsonc
-npx wrangler secret put GOOGLE_CLIENT_SECRET --config wrangler.jsonc
+npx wrangler secret put ACCESS_TEAM_DOMAIN --config wrangler.jsonc
+npx wrangler secret put ACCESS_AUD --config wrangler.jsonc
 npx wrangler secret put GITHUB_APP_ID --config wrangler.jsonc
 npx wrangler secret put GITHUB_INSTALLATION_ID --config wrangler.jsonc
 Get-Content -Raw 'C:\secure\your-github-app-private-key.pem' | npx wrangler secret put GITHUB_PRIVATE_KEY --config wrangler.jsonc
 ```
 
-Use the exact HTTPS origin without a trailing slash for ADMIN_ORIGIN; enter the
-approved primary Google email as BOOTSTRAP_ADMIN_EMAIL. Do not place these values
+Use the exact HTTPS origin without a trailing slash for ADMIN_ORIGIN; set ACCESS_TEAM_DOMAIN to the exact Cloudflare Access team HTTPS origin and ACCESS_AUD to the app audience tag; enter the
+approved primary email as BOOTSTRAP_ADMIN_EMAIL. Do not place these values
 in `content/church.json`, the source or static Assets. Rotate any credential
 accidentally disclosed. Never reuse a personal unrestricted GitHub access token.
 
@@ -136,12 +161,12 @@ then deploy the Worker with the private config. Do not upload local secrets or
 
 1. Open `/health` on the actual admin HTTPS service; configured means required
    bindings and secrets exist, **not** that live login and writes have been tested.
-2. Sign in with the primary Google account, verify role and existing song list.
-3. Invite a trusted test editor. Test Google sign-in, denied uninvited sign-in,
+2. Sign in using the primary email and One-time PIN, verify role and existing song list.
+3. Invite a trusted test editor in both allowlists. Test passwordless sign-in, denied uninvited sign-in,
    editor inability to manage roles or delete, access revocation and logout.
 4. Test a harmless explicitly approved edit to the church's supplied song data
    (no newly added public copyrighted material); check the commit and Pages deploy.
-   Confirm stale edits are rejected. Review the live Google OAuth domain,
+   Confirm stale edits are rejected. Review the live Access team, application policy, OTP and audience,
    GitHub App repository restriction, D1 permissions/limits, Workers logs and audit
    retention. Review abuse controls and set rate limiting as appropriate.
 5. Only after live verification, set `content/church.json` → `adminUrl` to the
@@ -150,15 +175,15 @@ then deploy the Worker with the private config. Do not upload local secrets or
 
 ## Tested locally, not production-certified
 
-Tests exercise mocked GitHub and Google endpoints, real RS256 signatures, the SQL
-schema using SQLite, OAuth state/nonce and PKCE, token validation, invitation
-binding, admin/editor boundaries, CSRF/origin checks, revocation, safe revision
-handling, and repo-scoped writes. The login code limits attempts per client in
-five-minute buckets. D1 stores hashed session/state tokens and private audit rows.
-The session expires after eight hours; membership is rechecked every request.
-A real OAuth client, installation, D1 binding and deployed Worker still require
-live integration verification. Use Cloudflare monitoring/abuse controls, rotate
-secrets, and back up D1 before production. This is not an independent security audit.
+Tests exercise a mocked Cloudflare Access signing-key endpoint and GitHub API,
+real RS256 signatures, the SQL schema using SQLite, application-token validation
+and issuer/audience/expiry checks, invitation binding, admin/editor boundaries,
+CSRF/origin checks, revocation, revision handling, and repository-scoped writes.
+Cloudflare handles code delivery, OTP rate limits, and its own session expiry.
+D1 stores private membership and audit rows; LyricOS rechecks membership on each
+protected request. The real Access policy, email delivery, installation, D1
+binding and deployed Worker require live integration verification. Use Cloudflare
+monitoring, rotate secrets, and back up D1. This is not an independent security audit.
 
 ## Existing local offline editor
 
@@ -171,4 +196,4 @@ $env:AUTHOR_LOCAL='1'; npm run admin
 Open http://localhost:8787; edit and download JSON, then use the existing GitHub
 workflow to publish authorized material. The local editor is bound to loopback and
 cannot publish directly. The previous experimental GitHub-login Node server is
-retired in favor of the invitation-only Google Worker.
+retired in favor of the invitation-only email-authenticated Worker.
