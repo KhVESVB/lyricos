@@ -15,5 +15,6 @@
       "database_name": "lyricos-admin",
       "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID"
     }
-  ]
+  ],
+  "keep_vars": true
 }
