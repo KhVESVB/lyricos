@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "h0023",
+  "slug": "cand-isus-hristos-m-a-mantuit",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Când Isus Hristos m-a mântuit",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Când Isus Hristos m-a mântuit",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "Când Isus Hristos m-a mântuit",
+            "Har din harul Său, El mi-a dăruit.",
+            "Pacea Lui mă face fericit",
+            "Și mă-ndeamnă-ntruna să Îi cânt."
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s02",
+          "type": "chorus",
+          "pairKey": "chorus-2",
+          "lines": [
+            "Doamne,Te slăvesc și Îți mulțumesc",
+            "Pentru bunătatea-Ți mare,",
+            "Pentru încercări, binecuvântări,",
+            "Doamne, azi Îți mulțumesc."
+          ]
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "Viața mea-mpreună cu Isus",
+            "E un cer senin, cer de soare plin.",
+            "Frică, griji, nevoi eu nu cunosc",
+            "Căci de toate de la El primesc."
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s04",
+          "type": "chorus",
+          "pairKey": "chorus-4",
+          "lines": [
+            "Doamne,Te slăvesc și Îți mulțumesc",
+            "Pentru bunătatea-Ți mare,",
+            "Pentru încercări, binecuvântări,",
+            "Doamne, azi Îți mulțumesc."
+          ]
+        },
+        {
+          "id": "ro-s05",
+          "type": "verse",
+          "pairKey": "verse-5",
+          "lines": [
+            "Vreau să știe toți că-s fericit",
+            "Cu Isus al meu, ce m-a mântuit.",
+            "Vreau de-acum doar Lui să Îi slujesc,",
+            "Prin viața mea să-I mulțumesc."
+          ],
+          "number": 3
+        },
+        {
+          "id": "ro-s06",
+          "type": "chorus",
+          "pairKey": "chorus-6",
+          "lines": [
+            "Doamne,Te slăvesc și Îți mulțumesc",
+            "Pentru bunătatea-Ți mare,",
+            "Pentru încercări, binecuvântări,",
+            "Doamne, azi Îți mulțumesc."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04",
+        "ro-s05",
+        "ro-s06"
+      ],
+      "music": {
+        "charts": {}
+      }
+    }
+  }
+}

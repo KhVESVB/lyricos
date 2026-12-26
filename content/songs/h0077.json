@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "id": "h0077",
+  "slug": "doamne-mai-vreau-rusalii",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Doamne, mai vreau Rusalii",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Doamne, mai vreau Rusalii",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "Doamne, mai vreau rusalii",
+            "Cu limbi de foc, să le împrăștii",
+            "Pe fiecare să ne atingi cu Duhul",
+            "Tău",
+            "Doamne, vreau o trezire",
+            "Și într-un gând și o simțire,",
+            "Să fim cu toții și să cântăm în",
+            "limbi o mie."
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s02",
+          "type": "chorus",
+          "pairKey": "chorus-2",
+          "lines": [
+            "Tu faci cerul să coboare",
+            "Naști în inimă izvoare",
+            "O Duh Prea Sfânt, dă-ne Rusalii",
+            "O Duh Prea Sfânt"
+          ]
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "Doamne, dă-mi bucurie și să mă",
+            "legi",
+            "Strâns în iubire, Doamne eu vreau",
+            "Vreau tot mai mult din Duhul Tău",
+            "Doamne, mai vreau sfințire",
+            "Și-un foc adânc să ardă-n mine",
+            "Pe veșnicii să fiu al Tău în",
+            "nemurire"
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s04",
+          "type": "chorus",
+          "pairKey": "chorus-4",
+          "lines": [
+            "Tu faci cerul să coboare",
+            "Naști în inimă izvoare",
+            "O Duh Prea Sfânt, dă-ne Rusalii",
+            "O Duh Prea Sfânt"
+          ]
+        },
+        {
+          "id": "ro-s05",
+          "type": "bridge",
+          "pairKey": "bridge-5",
+          "lines": [
+            "Doamne, vreau o trezire",
+            "Și într-un gând și o simțire,",
+            "Să fim cu toții și să-Ți cântăm",
+            "în nemurire."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04",
+        "ro-s05"
+      ],
+      "music": {
+        "charts": {
+          "ro-s01": [
+            "[E]Doamne, mai vreau [B]rusalii",
+            "Cu limbi de foc, [C#m]să le împrăștii[A]",
+            "Pe [E]fiecare să ne [B]atingi cu Duhul",
+            "[A]Tău",
+            "[E]Doamne, vreau o [B]trezire",
+            "Și într-un gând și [C#m]o simțire,[A]",
+            "Să fim cu [E]toții și să [B]cântăm în",
+            "[A]limbi o mie."
+          ],
+          "ro-s02": [
+            "[A]Tu faci cerul să [E]coboare[B]",
+            "Naști în inimă [C#m]izvoare[A]",
+            "O Duh Prea [E]Sfânt, dă-ne [B]Rusalii",
+            "O Duh Prea [A]Sfânt"
+          ],
+          "ro-s04": [
+            "[A]Tu faci cerul să [E]coboare[B]",
+            "Naști în inimă [C#m]izvoare[A]",
+            "O Duh Prea [E]Sfânt, dă-ne [B]Rusalii",
+            "O Duh Prea [A]Sfânt"
+          ],
+          "ro-s05": [
+            "[E]Doamne, vreau o [B]trezire",
+            "Și într-un gând și [C#m]o simțire,[A]",
+            "Să fim cu [E]toții și să-Ți [B]cântăm",
+            "[A]în nemurire."
+          ]
+        },
+        "originalKey": "E"
+      },
+      "alternativeTitles": [
+        "Doamne mai vreau rusalii"
+      ]
+    }
+  }
+}

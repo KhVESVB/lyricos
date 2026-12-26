@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "h0009",
+  "slug": "o-ce-veste-minunata",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "O, ce veste minunată!",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "O, ce veste minunată!",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "O, ce veste minunată!",
+            "În Betleem ni se-arată",
+            "/: Că a născut prunc,",
+            "Prunc din Duhul Sfânt,",
+            "Fecioara Maria :/"
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s02",
+          "type": "verse",
+          "pairKey": "verse-2",
+          "lines": [
+            "Că la Betleem Maria",
+            "Săvârșind călătoria,",
+            "/: În sărac sălaș,",
+            "Lângă-acel oraș,",
+            "Naște pe Mesia. :/"
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "Pe Fiul în al Său nume,",
+            "Tatăl L-a trimis în lume,",
+            "/: Să se nască",
+            "Și să crească,",
+            "Să ne mântuiască. :/"
+          ],
+          "number": 3
+        },
+        {
+          "id": "ro-s04",
+          "type": "verse",
+          "pairKey": "verse-4",
+          "lines": [
+            "E Isus Păstorul mare",
+            "Turmă ca El nimeni n-are",
+            "/: Noi îl lăudăm",
+            "Și ne închinăm",
+            "Cu credință tare. :/"
+          ],
+          "number": 4
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04"
+      ],
+      "music": {
+        "charts": {}
+      }
+    }
+  }
+}

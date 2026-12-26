@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "id": "h0083",
+  "slug": "esti-aici-way-maker",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Ești aici (Way Maker)",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Ești aici (Way Maker)",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "intro",
+          "pairKey": "intro-1",
+          "lines": [
+            "Interludiu"
+          ]
+        },
+        {
+          "id": "ro-s02",
+          "type": "verse",
+          "pairKey": "verse-2",
+          "lines": [
+            "Ești aici, cerul l-ai deschis,",
+            "Eu mă închin, eu mă închin.",
+            "Ești aici să faci ce ai promis,",
+            "Eu mă închin, eu mă închin."
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "Ești aici, prezent prin Duhul Sfânt,",
+            "Eu mă închin, eu mă închin.",
+            "Ești aici, simțim puterea Ta,",
+            "Eu mă închin, eu mă închin."
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s04",
+          "type": "chorus",
+          "pairKey": "chorus-4",
+          "lines": [
+            "Izbăvitorul, Atotputernic,",
+            "Tu ești Lumină în întuneric,",
+            "Doamne, Tu ești Dumnezeu!"
+          ]
+        },
+        {
+          "id": "ro-s05",
+          "type": "verse",
+          "pairKey": "verse-5",
+          "lines": [
+            "Ești aici, vrei să ne atingi,",
+            "Eu mă închin, eu mă închin.",
+            "Ești aici, vindeci suflete,",
+            "Eu mă închin, eu mă închin."
+          ],
+          "number": 3
+        },
+        {
+          "id": "ro-s06",
+          "type": "verse",
+          "pairKey": "verse-6",
+          "lines": [
+            "Ești aici, simțim prezența Ta,",
+            "Eu mă închin, eu mă închin.",
+            "Ești aici, prezent prin Duhul Sfânt,",
+            "Eu mă închin, eu mă închin."
+          ],
+          "number": 4
+        },
+        {
+          "id": "ro-s07",
+          "type": "chorus",
+          "pairKey": "chorus-7",
+          "lines": [
+            "Izbăvitorul, Atotputernic,",
+            "Tu ești Lumină în întuneric,",
+            "Doamne, Tu ești Dumnezeu!"
+          ]
+        },
+        {
+          "id": "ro-s08",
+          "type": "other",
+          "pairKey": "other-8",
+          "lines": [
+            "Tu ești Dumnezeu!",
+            "Tu ești Dumnezeu!",
+            "Tu ești Dumnezeu!",
+            "Tu ești Dumnezeu!"
+          ]
+        },
+        {
+          "id": "ro-s09",
+          "type": "bridge",
+          "pairKey": "bridge-9",
+          "lines": [
+            "Chiar și atunci când nu văd, Tu lucrezi!",
+            "Chiar și atunci când nu simt, Tu lucrezi!",
+            "Tu nu te schimbi, Tu nu te schimbi, Isus!",
+            "Tu nu te schimbi, Tu nu te schimbi, Isus!"
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04",
+        "ro-s05",
+        "ro-s06",
+        "ro-s07",
+        "ro-s08",
+        "ro-s09"
+      ],
+      "music": {
+        "charts": {
+          "ro-s01": [
+            "[G][D][A][Bm]"
+          ],
+          "ro-s02": [
+            "Ești [G]aici, cerul l-ai [D]deschis,",
+            "Eu mă [A]închin, eu mă [Bm]închin.",
+            "Ești [G]aici să faci ce ai [D]promis,",
+            "Eu mă [A]închin, eu mă [Bm]închin."
+          ],
+          "ro-s03": [
+            "Ești [G]aici, prezent prin Duhul [D]Sfânt,",
+            "Eu mă [A]închin, eu mă [Bm]închin.",
+            "Ești [G]aici, simțim puterea [D]Ta,",
+            "Eu mă [A]închin, eu mă [Bm]închin."
+          ],
+          "ro-s04": [
+            "[G]Izbăvitorul, Atotputernic,",
+            "Tu ești [D]Lumină în întuneric,",
+            "Doamne, [A]Tu ești [Bm]Dumnezeu!"
+          ],
+          "ro-s05": [
+            "Ești [G]aici, vrei să ne [D]atingi,",
+            "Eu mă [A]închin, eu mă [Bm]închin.",
+            "Ești [G]aici, vindeci [D]suflete,",
+            "Eu mă [A]închin, eu mă [Bm]închin."
+          ],
+          "ro-s06": [
+            "Ești [G]aici, simțim prezența [D]Ta,",
+            "Eu mă [A]închin, eu mă [Bm]închin.",
+            "Ești [G]aici, prezent prin Duhul [D]Sfânt,",
+            "Eu mă [A]închin, eu mă [Bm]închin."
+          ],
+          "ro-s07": [
+            "Izbăvi[G]torul, Atot[D]puternic,",
+            "Tu ești Lumină[A] în întune[Bm]ric,",
+            "Doamne, [G]Tu [D]ești [A]Dumnezeu![Bm]"
+          ],
+          "ro-s08": [
+            "[G]Tu ești Dumnezeu!",
+            "[D]Tu ești Dumnezeu!",
+            "[A]Tu ești Dumnezeu!",
+            "[Bm]Tu ești Dumnezeu!"
+          ],
+          "ro-s09": [
+            "[G]Chiar și atunci când nu văd, Tu lucrezi!",
+            "[D]Chiar și atunci când nu simt, Tu lucrezi!",
+            "[A]Tu nu te schimbi, Tu nu te schimbi, Isus!",
+            "[Bm]Tu nu te schimbi, Tu nu te schimbi, Isus!"
+          ]
+        },
+        "originalKey": "D"
+      },
+      "alternativeTitles": [
+        "Esti aici, way maker"
+      ]
+    }
+  }
+}

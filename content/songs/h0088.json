@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "id": "h0088",
+  "slug": "avem-nevoie-de-dumnezeu",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Avem nevoie de Dumnezeu",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Avem nevoie de Dumnezeu",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "chorus",
+          "pairKey": "chorus-1",
+          "lines": [
+            "Avem nevoie de Dumnezeu,",
+            "De Dumnezeu, da, de Dumnezeu.",
+            "Avem nevoie de Dumnezeu,",
+            "Mai mult ca oricând."
+          ],
+          "repeat": 2
+        },
+        {
+          "id": "ro-s02",
+          "type": "verse",
+          "pairKey": "verse-2",
+          "lines": [
+            "Se minte, se fură, se-njură, se bea,",
+            "Se fac fapte urâte.",
+            "Aceasta e lumea în ziua de azi,",
+            "Ne spune Sfânta Scriptură."
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "Soția și soțul se ceartă mereu,",
+            "Și se întreabă: de ce?",
+            "Nu se înțeleg frații ei între ei,",
+            "De ce, de ce, de ce?"
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s04",
+          "type": "verse",
+          "pairKey": "verse-4",
+          "lines": [
+            "Părinții se-ntreabă:",
+            "De ce-a lor copil",
+            "Se poartă așa de ciudat?",
+            "De ce nu ne-ascultă,",
+            "De ce se prefac,",
+            "Mereu că nu îi aud?"
+          ],
+          "number": 3
+        },
+        {
+          "id": "ro-s05",
+          "type": "verse",
+          "pairKey": "verse-5",
+          "lines": [
+            "Pătrunde O, Doamne,",
+            "Azi în inima mea",
+            "Și Curăță tot ce-i rău.",
+            "O pildă să fiu, și-o lumină aș vrea,",
+            "Pentru tot ce-i al Tău."
+          ],
+          "number": 4
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04",
+        "ro-s05"
+      ],
+      "music": {
+        "charts": {}
+      }
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "h0078",
+  "slug": "prin-atatea-valuri-grele-ce-am-trecut",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Prin atâtea valuri grele ce-am trecut",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Prin atâtea valuri grele ce-am trecut",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "Prin atâtea valuri grele am trecut",
+            "Numai Tu Isuse Doamne mi-ai fost scut",
+            "/: Când ziceam că sunt pierdut",
+            "Tu Isuse mi-ai fost scut",
+            "Și din toate numai Tu mi-ai ajutat. :/"
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s02",
+          "type": "verse",
+          "pairKey": "verse-2",
+          "lines": [
+            "Când furtuna a bătut în jurul meu",
+            "Tu-ai venit și Te-ai luptat în locul meu",
+            "/: Valurile le-ai mustrat",
+            "Și pe mine m-ai salvat",
+            "Azi Îți cânt căci pân’ aici mi-ai ajutat. :/"
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "Rana mea era Isuse atât de grea",
+            "Și ziceam că să mă lupt nu voi putea",
+            "/: Tu atunci ulei mi-ai pus",
+            "Ochii mei umezi de plâns",
+            "Au putut să vadă strălucirea Ta. :/"
+          ],
+          "number": 3
+        },
+        {
+          "id": "ro-s04",
+          "type": "verse",
+          "pairKey": "verse-4",
+          "lines": [
+            "Și Isuse-acolo sus în slava Ta",
+            "Mângâierea ce-am dorit vom căpăta",
+            "/: Tu-mi vei șterge lacrima",
+            "Și cununa îmi vei da",
+            "Dacă aici o luptă bună voi lupta. :/"
+          ],
+          "number": 4
+        },
+        {
+          "id": "ro-s05",
+          "type": "verse",
+          "pairKey": "verse-5",
+          "lines": [
+            "Fiecare are aicea de luptat",
+            "Lacrimile curg din ochi neîncetat",
+            "/: Iată vine-al nost’ Isus",
+            "Să ne ducă-n ceruri sus",
+            "Vom uita c-am fost",
+            "Cândva pe-acest pământ. :/"
+          ],
+          "number": 5
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04",
+        "ro-s05"
+      ],
+      "music": {
+        "charts": {}
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "h0079",
+  "slug": "intr-un-grajd-intr-o-iesle",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Într-un grajd, într-o iesle",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Într-un grajd, într-o iesle",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "chorus",
+          "pairKey": "chorus-1",
+          "lines": [
+            "Într-un grajd, într-o iesle",
+            "S-a întrupat Dumnezeu!"
+          ],
+          "repeat": 2
+        },
+        {
+          "id": "ro-s02",
+          "type": "verse",
+          "pairKey": "verse-2",
+          "lines": [
+            "Te-ai făcut sărac, și pentru mine!",
+            "Te-ai făcut sărac, să ajung la Tine!",
+            "Te-ai făcut umil, și pentru mine!",
+            "Te-ai făcut străin, să ajung la Tine!"
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "Doamne, Îți mulțumesc că în lumea asta;",
+            "Te-am văzut, curat și neschimbat!",
+            "Doamne, vreau să Îți spun că pe pământ;",
+            "Vreau să fiu și eu ca Tine... sfânt!"
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s04",
+          "type": "verse",
+          "pairKey": "verse-4",
+          "lines": [
+            "Tu ajută-mă și dă-mi putere...",
+            "Să Te aleg mereu, în orice vreme!",
+            "Dă-mi iubirea Ta, să pot ierta degrabă...",
+            "Dă-mi iertarea Ta, ca pe o podoabă!"
+          ],
+          "number": 3
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04"
+      ],
+      "music": {
+        "charts": {}
+      }
+    }
+  }
+}

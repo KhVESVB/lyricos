@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "id": "h0068",
+  "slug": "mai-este-loc-la-nunta-ta",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Mai este loc la nunta Ta",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Mai este loc la nunta Ta",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "Isus iubit când vei veni,",
+            "Mireasa Ta pentru-a răpi,",
+            "Ce scump-a fi aceea zi,",
+            "O Mire drag de ce nu vii?"
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s02",
+          "type": "chorus",
+          "pairKey": "chorus-2",
+          "lines": [
+            "Mai este loc la Nunta Ta,",
+            "Unde doresc și mult aș vrea,",
+            "Să fiu chemat de Tin’ Isus,",
+            "Și să ne bucurăm nespus ?"
+          ],
+          "repeat": 2
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "Mireasa Te va aștepta,",
+            "În haine albe ca de nea,",
+            "Ce bucurie mare-a fi,",
+            "O, Mire drag, de ce nu vii?"
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s04",
+          "type": "verse",
+          "pairKey": "verse-4",
+          "lines": [
+            "Când marea nuntă-o vei serba,",
+            "Sus în Împărăția Ta,",
+            "Ce veselie mare-a fi,",
+            "O, Mire drag, de ce nu vii?"
+          ],
+          "number": 3
+        },
+        {
+          "id": "ro-s05",
+          "type": "verse",
+          "pairKey": "verse-5",
+          "lines": [
+            "Aș vrea Isus iubit, aș vrea,",
+            "Să ies și eu ’naintea Ta,",
+            "În haine albe îmbrăcat,",
+            "O, Mire scump și minunat!"
+          ],
+          "number": 4
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04",
+        "ro-s05"
+      ],
+      "music": {
+        "charts": {}
+      }
+    }
+  }
+}

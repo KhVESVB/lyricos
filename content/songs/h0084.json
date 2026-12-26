@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "id": "h0084",
+  "slug": "pe-sfanta-vietii-carare",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Pe sfânta vieții cărare",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Pe sfânta vieții cărare",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "Pe sfânta vieții cărare,",
+            "Isuse, prin har alergăm;",
+            "Și flori de iubire, și soare,",
+            "Spre lauda Ta semănăm."
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s02",
+          "type": "chorus",
+          "pairKey": "chorus-2",
+          "lines": [
+            "Spre lauda Ta, spre lauda Ta,",
+            "Isuse, cu foc vom cânta;",
+            "În veci Te slăvim, în veci Te mărim,",
+            "Prin harul pe care-l primim."
+          ],
+          "repeat": 2
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "În lupta cea bună-a credinței,",
+            "’Napoi nicidecum să nu dăm;",
+            "Suntem rânduiți biruinței,",
+            "Spre lauda Ta, când luptăm."
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s04",
+          "type": "verse",
+          "pairKey": "verse-4",
+          "lines": [
+            "Ne-ai pus în ogorul iubirii,",
+            "Poverile ei să purtăm;",
+            "Să fim la-nălțimea menirii,",
+            "Spre lauda Ta să lucrăm."
+          ],
+          "number": 3
+        },
+        {
+          "id": "ro-s05",
+          "type": "verse",
+          "pairKey": "verse-5",
+          "lines": [
+            "În toate-mpreună cu Tine,",
+            "Isuse, ne-ai pus ca să stăm;",
+            "Prin Tine și astăzi și mâine,",
+            "Spre lauda Ta, noi cântăm."
+          ],
+          "number": 4
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04",
+        "ro-s05"
+      ],
+      "music": {
+        "charts": {}
+      }
+    }
+  }
+}

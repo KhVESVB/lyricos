@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "id": "h0069",
+  "slug": "la-umbra-aripilor-tale",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "La umbra aripilor Tale",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "La umbra aripilor Tale",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "La umbra aripilor Tale",
+            "Loc de scăpare am",
+            "Și adăpost, și alinare",
+            "Și peste răni balsam."
+          ],
+          "number": 1,
+          "repeat": 2
+        },
+        {
+          "id": "ro-s02",
+          "type": "chorus",
+          "pairKey": "chorus-2",
+          "lines": [
+            "Eu strig către Dumnezeu",
+            "Către Cel Preaînalt",
+            "Căci El aude glasul meu",
+            "Mă scoate la loc larg"
+          ],
+          "repeat": 2
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "El îmi trimite izbăvirea",
+            "Din mâna celui rău",
+            "Domnul lucrează pentru mine",
+            "Căci sunt copilul Său."
+          ],
+          "number": 2,
+          "repeat": 2
+        },
+        {
+          "id": "ro-s04",
+          "type": "verse",
+          "pairKey": "verse-4",
+          "lines": [
+            "Vreau inima să-mi fie tare",
+            "Cu Domnul ne-ncetat",
+            "Și să-L slujesc, fără-ncetare",
+            "Căci pace El mi-a dat."
+          ],
+          "number": 3,
+          "repeat": 2
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s01",
+        "ro-s02",
+        "ro-s02",
+        "ro-s03",
+        "ro-s03",
+        "ro-s04",
+        "ro-s04"
+      ],
+      "music": {
+        "charts": {}
+      }
+    }
+  }
+}

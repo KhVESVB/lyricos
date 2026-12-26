@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "id": "h0074",
+  "slug": "pentru-tine-un-pacatos",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Pentru tine-un păcătos",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Pentru tine-un păcătos",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "Pentru tine-un păcătos,",
+            "Pentru mine-un ticălos,",
+            "Pentru noi, iubite suflet,",
+            "A murit Isus Hristos!",
+            "A murit pe lemnul crucii,",
+            "Ca noi toți să fim salvați",
+            "De-ale noastre păcate."
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s02",
+          "type": "chorus",
+          "pairKey": "chorus-2",
+          "lines": [
+            "Este greu, da, este greu",
+            "Să trăiești făr’ Dumnezeu,",
+            "Dar te rog, nu te uita",
+            "La viața ta cea grea!",
+            "Uită-te doar la Isus,",
+            "Ce pe cruce a fost pus",
+            "Ca să moară pentru tine!"
+          ]
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "Căci acum când tu dorești",
+            "Pe Isus ca să-L primești,",
+            "Tu în dragoste să stai,",
+            "Ca în lume să nu te pierzi,",
+            "Și în veșnică iubire",
+            "Cu Isus să fim mereu,",
+            "Doar o lumină vie."
+          ],
+          "number": 2
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s03"
+      ],
+      "music": {
+        "charts": {}
+      }
+    }
+  }
+}

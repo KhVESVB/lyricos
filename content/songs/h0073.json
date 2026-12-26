@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "h0073",
+  "slug": "in-umblarea-mea-prin-lume",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "În umblarea mea prin lume",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "În umblarea mea prin lume",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "În umblarea mea prin lume,",
+            "în ispitele haine,",
+            "peste tot, Isuse, Doamne,",
+            "numai harul Tău mă ține."
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s02",
+          "type": "chorus",
+          "pairKey": "chorus-2",
+          "lines": [
+            "Numai harul, numai harul",
+            "mă păstrează ne-ncetat;",
+            "el mă face, el mă ține",
+            "credincios cu-adevărat."
+          ]
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "Pe cărarea curăției,",
+            "și în lupta spre mai bine,",
+            "să mă țin, nu pot, ci-ntruna",
+            "numai harul Tău mă ține."
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s04",
+          "type": "verse",
+          "pairKey": "verse-4",
+          "lines": [
+            "Când aș vrea s-ascult Cuvântul,",
+            "să-l plinesc cum se cuvine,",
+            "văd cum totu-mi stă-mpotrivă,",
+            "numai harul Tău mă ține."
+          ],
+          "number": 3
+        },
+        {
+          "id": "ro-s05",
+          "type": "verse",
+          "pairKey": "verse-5",
+          "lines": [
+            "În lucrarea Ta preasfântă,",
+            "unde m-ai chemat pe mine,",
+            "cât e de puțină roada!",
+            "Numai harul Tău mă ține."
+          ],
+          "number": 4
+        },
+        {
+          "id": "ro-s06",
+          "type": "verse",
+          "pairKey": "verse-6",
+          "lines": [
+            "Orișicând și-n orice stare,",
+            "Doamne, îndrăznesc la Tine;",
+            "și-n cădere și-n nălțare,",
+            "numai harul Tău mă ține."
+          ],
+          "number": 5
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04",
+        "ro-s05",
+        "ro-s06"
+      ],
+      "music": {
+        "charts": {}
+      }
+    }
+  }
+}

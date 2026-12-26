@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "id": "h0086",
+  "slug": "evanghelia-are-putere",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Evanghelia are putere",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Evanghelia are putere",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "Cerul și Pământul,",
+            "Ne spune Cuvântul, vor pieri,"
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s02",
+          "type": "verse",
+          "pairKey": "verse-2",
+          "lines": [
+            "Un lucru rămâne,",
+            "Peste timp și lume pe vecii,"
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "Ne-a fost dăruită,",
+            "Cu sânge sfințită la Calvar,"
+          ],
+          "number": 3
+        },
+        {
+          "id": "ro-s04",
+          "type": "verse",
+          "pairKey": "verse-4",
+          "lines": [
+            "N-are asemănare",
+            "Sub întregul soare sau hotar."
+          ],
+          "number": 4
+        },
+        {
+          "id": "ro-s05",
+          "type": "chorus",
+          "pairKey": "chorus-5",
+          "lines": [
+            "Evanghelia, Evanghelia,",
+            "Evanghelia are putere, mare",
+            "Evanghelia, Evanghelia,",
+            "Evanghelia nicicând nu",
+            "Piere."
+          ]
+        },
+        {
+          "id": "ro-s06",
+          "type": "verse",
+          "pairKey": "verse-6",
+          "lines": [
+            "Vremuri de prigoană",
+            "Să strecoare teamă vor veni",
+            "Dar Temelia sfântă",
+            "Nu a fost zidită pe nisip,",
+            "Unde-a fost vestită,",
+            "Ea a fost primită ca un dar,",
+            "În inimi păstrată,",
+            "Și la alții dată ca un jar."
+          ],
+          "number": 5
+        },
+        {
+          "id": "ro-s07",
+          "type": "verse",
+          "pairKey": "verse-7",
+          "lines": [
+            "Cine-o împlinește,",
+            "Fericit trăiește tot mereu",
+            "Și-n clipele grele,",
+            "Îi dă mângâiere Dumnezeu.",
+            "Ea ne este harul",
+            "Ne-alungă amarul și ne dă,",
+            "Prin credință-n Domnul,",
+            "O viață-n ceruri veșnică."
+          ],
+          "number": 6
+        },
+        {
+          "id": "ro-s08",
+          "type": "verse",
+          "pairKey": "verse-8",
+          "lines": [
+            "Ea mereu ne-nvață,",
+            "Și ne dă povață, cum trăim,",
+            "Calea ne arată,",
+            "Jertfa Domnului s-o prețuim,",
+            "Nu-i carte în lume,",
+            "Care să te-ndrume spre Isus,",
+            "Ea te luminează,",
+            "Și îți dă viață-n cerul sfânt."
+          ],
+          "number": 7
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04",
+        "ro-s05",
+        "ro-s06",
+        "ro-s07",
+        "ro-s08"
+      ],
+      "music": {
+        "charts": {
+          "ro-s01": [
+            "[Am]Cerul și Pământul,",
+            "Ne spune Cuvântul, vor pieri,[E]"
+          ],
+          "ro-s02": [
+            "Un lucru rămâne,",
+            "Peste timp și lume pe vecii,[Am]"
+          ],
+          "ro-s03": [
+            "Ne-a fost dăruită,",
+            "Cu sânge sfințită la Calvar,[E]"
+          ],
+          "ro-s04": [
+            "N-are asemănare",
+            "Sub întregul soare sau hotar.[Am]"
+          ],
+          "ro-s05": [
+            "[Am]Evanghelia, [Dm]Evanghelia,",
+            "[G]Evanghelia are [C]putere, [E]mare",
+            "[Am]Evanghelia, [Dm]Evanghelia,",
+            "[E]Evanghelia nicicând nu",
+            "[Am]Piere."
+          ]
+        },
+        "originalKey": "Am"
+      }
+    }
+  }
+}

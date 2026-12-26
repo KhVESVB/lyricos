@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "h0071",
+  "slug": "cristos-speranta-mea",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Cristos, speranța mea",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Cristos, speranța mea",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "Cât de departe eram de Tine",
+            "Un munte ce nu-l puteam urca.",
+            "În disperare priveam spre ceruri",
+            "Numele Tău l-am chemat.",
+            "În întuneric, iubirea-Ti mare",
+            "A spulberat păcatul greu.",
+            "Murind pe cruce, a scris sfârșitul",
+            "Doar Cristos, speranța mea."
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s02",
+          "type": "verse",
+          "pairKey": "verse-2",
+          "lines": [
+            "Cine-ar putea să-I cuprindă mila,",
+            "Și bogăția Harului Său",
+            "A slavei Rege gloria lăsat-o",
+            "Să ia păcatul meu și-al tau.",
+            "Crucea proclamă iertarea noastră",
+            "El ne-a ales să fim ai Săi.",
+            "Mântuitorul al Tău pe veci sunt",
+            "Doar Cristos, speranța mea."
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s03",
+          "type": "chorus",
+          "pairKey": "chorus-3",
+          "lines": [
+            "Aleluia! Isus m-a eliberat!",
+            "Aleluia! Moartea nu a triumfat!",
+            "Lanțurile au căzut, m-a iertat de-al meu trecut",
+            "Doar Cristos, speranța mea."
+          ],
+          "repeat": 2
+        },
+        {
+          "id": "ro-s04",
+          "type": "bridge",
+          "pairKey": "bridge-4",
+          "lines": [
+            "În dimineața promisiunii,",
+            "Când din mormânt El a înviat!",
+            "Leul din Iuda a-nvins păcatul",
+            "Prin moartea Sa ne-a răscumpărat.",
+            "În dimineața promisiunii,",
+            "Când din mormânt El a înviat!",
+            "Leul din Iuda a-nvins păcatul",
+            "Prin moartea Sa ne-a răscumpărat!",
+            "Isus, Tu m-ai eliberat!"
+          ]
+        },
+        {
+          "id": "ro-s05",
+          "type": "chorus",
+          "pairKey": "chorus-5",
+          "lines": [
+            "Aleluia! Isus m-a eliberat!",
+            "Aleluia! Moartea nu a triumfat!",
+            "Lanțurile au căzut, m-a iertat de-al meu trecut",
+            "Doar Cristos, speranța mea.",
+            "Aleluia! Isus m-a eliberat!",
+            "Aleluia! Moartea nu a triumfat!",
+            "Lanțurile au căzut, m-a iertat de-al meu trecut.",
+            "Doar Cristos! Speranța mea!",
+            "Doar Cristos! Speranța mea!",
+            "Doar Cristos! Speranța mea!"
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s03",
+        "ro-s04",
+        "ro-s05"
+      ],
+      "music": {
+        "charts": {}
+      },
+      "alternativeTitles": [
+        "Cristos speranta mea BBSO"
+      ]
+    }
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "id": "h0057",
+  "slug": "h0057",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Величний наш Бог",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "uk": {
+      "title": "Величний наш Бог",
+      "sections": [
+        {
+          "id": "uk-s01",
+          "type": "other",
+          "pairKey": "other-1",
+          "lines": [
+            "Акорди"
+          ]
+        },
+        {
+          "id": "uk-s02",
+          "type": "verse",
+          "pairKey": "verse-2",
+          "lines": [
+            "Сяйво для Царя, величність покрива,",
+            "Радіє вся земля, радіє вся земля.",
+            "У світлі Він іде, вся темрява впаде,",
+            "Тремтить від Божих рук, тремтить від Божих рук."
+          ],
+          "number": 1
+        },
+        {
+          "id": "uk-s03",
+          "type": "chorus",
+          "pairKey": "chorus-3",
+          "lines": [
+            "Величний наш Бог,",
+            "Співаю я величний наш Бог,",
+            "Побачу я величний, величний наш Бог."
+          ]
+        },
+        {
+          "id": "uk-s04",
+          "type": "verse",
+          "pairKey": "verse-4",
+          "lines": [
+            "У світлі Він стоїть, І час в Його руці,",
+            "Початок і кінець, початок і кінець.",
+            "Триєдиний Бог, Отець і Син і Дух,",
+            "Він лев і Він ягня, Він лев і Він ягня."
+          ],
+          "number": 2
+        },
+        {
+          "id": "uk-s05",
+          "type": "bridge",
+          "pairKey": "bridge-5",
+          "lines": [
+            "Чудове це ім'я, Тобі прославлення,",
+            "Із седця спів іде, величний наш Бог."
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "uk-s01",
+        "uk-s02",
+        "uk-s03",
+        "uk-s04",
+        "uk-s05"
+      ],
+      "music": {
+        "charts": {
+          "uk-s01": [
+            "[E][C#m][A][B]"
+          ]
+        },
+        "originalKey": "E",
+        "alternateArrangements": [
+          {
+            "title": "Величний наш Бог",
+            "sections": [
+              {
+                "id": "uk-s01",
+                "type": "other",
+                "pairKey": "other-1",
+                "lines": [
+                  "Акорди"
+                ]
+              }
+            ],
+            "defaultOrder": [
+              "uk-s01"
+            ],
+            "music": {
+              "charts": {
+                "uk-s01": [
+                  "[G][Em][C][D]"
+                ]
+              },
+              "originalKey": "G"
+            }
+          },
+          {
+            "title": "Величний наш Бог",
+            "sections": [
+              {
+                "id": "uk-s01",
+                "type": "other",
+                "pairKey": "other-1",
+                "lines": [
+                  "Акорди"
+                ]
+              }
+            ],
+            "defaultOrder": [
+              "uk-s01"
+            ],
+            "music": {
+              "charts": {
+                "uk-s01": [
+                  "[G][C][Em][D]"
+                ]
+              },
+              "originalKey": "G"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

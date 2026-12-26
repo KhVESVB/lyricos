@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "id": "h0070",
+  "slug": "bunatatea-ta-medley",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Bunătatea Ta (medley)",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Bunătatea Ta (medley)",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "intro",
+          "pairKey": "intro-1",
+          "lines": [
+            "Interludiu"
+          ],
+          "repeat": 2
+        },
+        {
+          "id": "ro-s02",
+          "type": "verse",
+          "pairKey": "verse-2",
+          "lines": [
+            "Eu Te iubesc",
+            "Mila Ta e nesfârșită",
+            "Zi de zi, tu mă ții în mâna Ta",
+            "Din zorii dimineții",
+            "Și până când adorm",
+            "Vreau să cânt bunătatea Ta"
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s03",
+          "type": "chorus",
+          "pairKey": "chorus-3",
+          "lines": [
+            "Tu mereu ai fost cu mine",
+            "Doamne-ai fost mereu atât de bun",
+            "Și cât eu voi avea suflare",
+            "Vreau să cânt bunătatea Ta"
+          ]
+        },
+        {
+          "id": "ro-s04",
+          "type": "verse",
+          "pairKey": "verse-4",
+          "lines": [
+            "Cu vocea Ta",
+            "M-ai condus prin încercare",
+            "Și-n noaptea grea",
+            "Lângă mine Tu ai fost",
+            "Noi Te avem ca Tată",
+            "Te știm ca prieten bun",
+            "Am trăit în bunătatea Ta"
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s05",
+          "type": "bridge",
+          "pairKey": "bridge-5",
+          "lines": [
+            "Isus, mă copleșești",
+            "Cu bunătatea Ta",
+            "Isus, mă copleșești",
+            "Cu bunătatea Ta",
+            "Mă aplec acum,",
+            "Ție mă închin",
+            "Cu totul mă predau",
+            "Isus, mă copleșești",
+            "Cu bunătatea Ta"
+          ],
+          "repeat": 2
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04",
+        "ro-s05",
+        "ro-s05"
+      ],
+      "music": {
+        "charts": {
+          "ro-s01": [
+            "[G][Gsus4]"
+          ],
+          "ro-s02": [
+            "[G]Eu Te iubesc",
+            "[Gsus4]Mila Ta e nesfârșită[G]",
+            "[D/F#][Em]Zi de zi, tu mă [C]ții în mâna Ta[D][Dsus4]",
+            "Din zorii [Em]dimineții[C]",
+            "Și până [G]când [D/F#]adorm[Em]",
+            "Vreau să [C]cânt [D]bunătatea Ta[G][Gsus4][C]"
+          ],
+          "ro-s03": [
+            "Tu mereu ai fost [G]cu mine[C]",
+            "Doamne-ai fost mereu [G]atât [D]de bun[C]",
+            "Și cât eu voi avea [G]suflare[D/F#][Em]",
+            "Vreau să [C]cânt [D]bunătatea Ta[G]"
+          ],
+          "ro-s05": [
+            "[G/B]Isus, mă [Cadd9]copleșești",
+            "[D]Cu bunătatea Ta[G][G/B]",
+            "Isus, mă [Cadd9]copleșești",
+            "[D]Cu bunătatea Ta[G]",
+            "[G/B]Mă aplec acum,",
+            "[Cadd9]Ție mă închin",
+            "[D]Cu totul mă [Em]predau[G/B]",
+            "Isus, mă [Cadd9]copleșești",
+            "[D]Cu bunătatea Ta[G]"
+          ]
+        },
+        "originalKey": "G",
+        "capo": 2
+      },
+      "alternativeTitles": [
+        "Bunătatea Ta [Medley] - BBSO"
+      ]
+    }
+  }
+}

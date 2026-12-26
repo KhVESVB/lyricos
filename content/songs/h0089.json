@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "id": "h0089",
+  "slug": "trandafirul-din-saron",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Trandafirul din Saron",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Trandafirul din Saron",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "N-ai în lume asemănare,",
+            "Trandafirule sublim!",
+            "Nu există crin sub soare,",
+            "Cum e Domnul meu divin!"
+          ],
+          "number": 1,
+          "repeat": 2
+        },
+        {
+          "id": "ro-s02",
+          "type": "chorus",
+          "pairKey": "chorus-2",
+          "lines": [
+            "Ești trandafirul cel din Saron,",
+            "Ești crinul alb imaculat.",
+            "Singură floare ce emană",
+            "Parfumul cel mai minunat!"
+          ]
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "Nu există asemănare,",
+            "Nu e crin mai minunat,",
+            "Trandafir să se compare,",
+            "Cu al nostru Împărat!"
+          ],
+          "number": 2,
+          "repeat": 2
+        },
+        {
+          "id": "ro-s04",
+          "type": "verse",
+          "pairKey": "verse-4",
+          "lines": [
+            "Ai rămas și vei rămâne",
+            "Un parfum divin și sfânt!",
+            "Vreau și eu să-Ți semăn, Doamne",
+            "Cât voi trăi pe Pământ!"
+          ],
+          "number": 3,
+          "repeat": 2
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s03",
+        "ro-s04",
+        "ro-s04"
+      ],
+      "music": {
+        "charts": {}
+      }
+    }
+  }
+}

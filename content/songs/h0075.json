@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "id": "h0075",
+  "slug": "ce-minunat-e-dumnezeu",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Ce minunat e Dumnezeu",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Ce minunat e Dumnezeu",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "Ce minunat e Dumnezeu",
+            "El toate le-a creat cu măiestrie",
+            "Cu-atâta drag și-atâta dibăcie",
+            "De la impunătoarea galaxie",
+            "Și până la minusculul nucleu",
+            "El toate le-a creat cu măiestrie",
+            "Cu-atâta drag și-atâta dibăcie",
+            "De la impunătoarea galaxie",
+            "Și până la minusculul nucleu"
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s02",
+          "type": "verse",
+          "pairKey": "verse-2",
+          "lines": [
+            "Ce minunat e Dumnezeu",
+            "El nu s-a limitat în timp și sferă",
+            "Și trece peste-a logicii frontieră",
+            "Să dea răspuns acelor ce-L aderă",
+            "În al iubirii Sale apogeu",
+            "El nu s-a limitat în timp și sferă",
+            "Și trece peste-a logicii frontieră",
+            "Să dea răspuns acelor ce-L aderă",
+            "În al iubirii Sale apogeu"
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s03",
+          "type": "other",
+          "pairKey": "other-3",
+          "lines": [
+            "Interludiu"
+          ]
+        },
+        {
+          "id": "ro-s04",
+          "type": "verse",
+          "pairKey": "verse-4",
+          "lines": [
+            "Ce minunat e Dumnezeu",
+            "Deși e Suveran în întregime",
+            "El ne-a iubit pe mine și pe tine",
+            "Și-ntreaga lume dându-se pe Sine",
+            "Prin Fiul Său născut din neam evreu",
+            "Deși e Suveran în întregime",
+            "El ne-a iubit pe mine și pe tine",
+            "Și-ntreaga lume dându-se pe Sine",
+            "Prin Fiul Său născut din neam evreu"
+          ],
+          "number": 3
+        },
+        {
+          "id": "ro-s05",
+          "type": "verse",
+          "pairKey": "verse-5",
+          "lines": [
+            "Ce minunat e Dumnezeu",
+            "El ține-n mâna soarele și luna",
+            "Și stelele Îi pun pe cap cunună",
+            "Doar prin Isus cu El noi vom fi una",
+            "Când vom ajunge sus în Empireu",
+            "El ține-n mâna soarele și luna",
+            "Și stelele Îi pun pe cap cunună",
+            "Doar prin Isus cu El noi vom fi una",
+            "Când vom ajunge sus în …"
+          ],
+          "number": 4
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04",
+        "ro-s05"
+      ],
+      "music": {
+        "charts": {
+          "ro-s01": [
+            "Ce minunat e Dumnezeu",
+            "[D]El toate le-a creat cu [A]măiestrie",
+            "Cu-[Bm]atâta drag și-atâta [F#m]dibăcie[G]",
+            "[D]De la impunătoarea [A]galaxie",
+            "[G]Și până la minusculul [F#m]nucleu[Bm][F#m]",
+            "[D]El toate le-a creat cu [A]măiestrie",
+            "Cu-[Bm]atâta drag și-atâta [F#m]dibăcie[G]",
+            "[D]De la impunătoarea [A]galaxie",
+            "[G]Și până la minusculul [F#m]nucleu[Bm][F#]"
+          ],
+          "ro-s02": [
+            "Ce minunat e [Bm]Dumnezeu[G]",
+            "[D]El nu s-a limitat în timp și [A]sferă",
+            "Și [Bm]trece peste-a logicii [F#m]frontieră[G]",
+            "[D]Să dea răspuns acelor ce-L [A]aderă",
+            "[G]În al iubirii Sale [F#m]apogeu[Bm][F#m]",
+            "[D]El nu s-a limitat în timp și [A]sferă",
+            "Și [Bm]trece peste-a logicii [F#m]frontieră[G]",
+            "[D]Să dea răspuns acelor ce-L [A]aderă",
+            "[G]În al iubirii Sale [F#m]apogeu[Bm][F#]"
+          ],
+          "ro-s03": [
+            "[Bm][G]",
+            "[Bm][G][F#]"
+          ],
+          "ro-s04": [
+            "Ce minunat e [Bm]Dumnezeu[G]",
+            "[D]Deși e Suveran în [A]întregime",
+            "El [Bm]ne-a iubit pe mine și pe [F#m]tine[G]",
+            "[D]Și-ntreaga lume dându-se pe [A]Sine",
+            "[G]Prin Fiul Său născut din [F#m]neam evreu[Bm][F#m]",
+            "[D]Deși e Suveran în [A]întregime",
+            "El [Bm]ne-a iubit pe mine și pe [F#m]tine[G]",
+            "[D]Și-ntreaga lume dându-se pe [A]Sine",
+            "[G]Prin Fiul Său născut din [F#m]neam evreu[Bm][F#]"
+          ],
+          "ro-s05": [
+            "Ce minunat e [Bm]Dumnezeu[G]",
+            "[D]El ține-n mâna soarele și [A]luna",
+            "Și [Bm]stelele Îi pun pe cap [F#m]cunună[G]",
+            "[D]Doar prin Isus cu El noi vom fi [A]una",
+            "[G]Când vom ajunge sus în [F#m]Empireu[Bm][F#m]",
+            "[D]El ține-n mâna soarele și [A]luna",
+            "Și [Bm]stelele Îi pun pe cap [F#m]cunună[G]",
+            "[D]Doar prin Isus cu El noi vom fi [A]una",
+            "[G][F#m][F#][Bm]",
+            "Când vom ajunge sus în …"
+          ]
+        },
+        "originalKey": "Bm"
+      }
+    }
+  }
+}

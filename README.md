@@ -3,7 +3,7 @@
 **ХВЄ (Солотвино, Великий Бичків)**  
 **Creștini de Credință Evanghelică (Slatina, Bocicoiu Mare, Strâmtura)**
 
-GitHub-ready **development preview**, version 0.1.0. This is a functioning static build, not a certified production release. The four example entries are original illustrative text and generic chord exercises, **not the church repertoire**. Replace them with church-approved, rights-cleared content before inviting congregants.
+GitHub-ready **development preview**, version 0.1.0. This is a functioning static build, not a certified production release. The library contains the 89 entries imported from the church’s supplied song archive. Four original demonstration entries are retained only in tests/fixtures. Confirm rights clearance for public display and offline use before distributing the site.
 
 ## Start here
 

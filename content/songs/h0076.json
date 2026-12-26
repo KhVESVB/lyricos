@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "h0076",
+  "slug": "el-e-mai-dulce",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "El e mai dulce",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "El e mai dulce",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "Pe Isus cu cât Îl cunosc, cu atât vreau să fiu mai aproape de El,",
+            "Pe Mesia cu cât Îl iubesc cu atât mi-e mai drag numele Său."
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s02",
+          "type": "chorus",
+          "pairKey": "chorus-2",
+          "lines": [
+            "El e mai dulce ca mierea din faguri,",
+            "Mai prețios ca orice tezaur.",
+            "Mai luminos ca raza soarelui,",
+            "El e mai tare ca stânca muntelui."
+          ]
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "El e iubitul inimii",
+            "E dorul sufletului meu",
+            ":/ Prietenul adevărat  :/ La bine și la greu."
+          ],
+          "number": 2
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s03"
+      ],
+      "music": {
+        "charts": {}
+      }
+    }
+  }
+}

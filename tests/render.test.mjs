@@ -1,7 +1,8 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';
+import test from 'node:test';import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import fs from 'node:fs';
 test('all primary and song routes render expected text in a lightweight DOM harness',()=>{
  execFileSync(process.execPath,['build.mjs'],{env:{...process.env,BASE_PATH:'/lyricos/'}});
- for(const path of ['','songs/','categories/','authors/','themes/','scripture/','favourites/','collections/','settings/','about/','songs/demo-morning/morning-prayer/','presentation/']){
+ const data=JSON.parse(fs.readFileSync('dist/data.json','utf8'));const sample=data.songs[0];assert.ok(sample);
+ for(const path of ['','songs/','categories/','authors/','themes/','scripture/','favourites/','collections/','settings/','about/','songs/'+sample.id+'/'+sample.slug+'/','presentation/']){
   const script=`
     import fs from 'node:fs';
     const root={innerHTML:''};

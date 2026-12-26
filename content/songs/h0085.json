@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "id": "h0085",
+  "slug": "isus-iubit-cand-vei-veni",
+  "status": "published",
+  "dateAdded": "2026-12-25",
+  "originalTitle": "Isus iubit, când vei veni",
+  "categories": [],
+  "tags": [],
+  "translations": {
+    "ro": {
+      "title": "Isus iubit, când vei veni",
+      "sections": [
+        {
+          "id": "ro-s01",
+          "type": "verse",
+          "pairKey": "verse-1",
+          "lines": [
+            "Isus iubit, când vei veni",
+            "Mireasa Ta pentru-a-Ți răpi?",
+            "Ce scump-a fi acea zi!",
+            "Ah, Mire drag, de ce nu vii?"
+          ],
+          "number": 1
+        },
+        {
+          "id": "ro-s02",
+          "type": "chorus",
+          "pairKey": "chorus-2",
+          "lines": [
+            "Mai este loc la nunta Ta,",
+            "Unde doresc și mult aș vrea",
+            "Să fiu chemat de Tin-Isus,",
+            "Și să ne bucurăm nespus?"
+          ]
+        },
+        {
+          "id": "ro-s03",
+          "type": "verse",
+          "pairKey": "verse-3",
+          "lines": [
+            "Mireasa Ta-mbrăcat- a fi",
+            "În haine albe-o vei răpi.",
+            "Ce bucurie mare-a fi –",
+            "Ah, Mire drag, de ce nu vii?"
+          ],
+          "number": 2
+        },
+        {
+          "id": "ro-s04",
+          "type": "chorus",
+          "pairKey": "chorus-4",
+          "lines": [
+            "Mai este loc la nunta Ta,",
+            "Unde doresc și mult aș vrea",
+            "Să fiu chemat de Tin-Isus,",
+            "Și să ne bucurăm nespus?"
+          ]
+        },
+        {
+          "id": "ro-s05",
+          "type": "verse",
+          "pairKey": "verse-5",
+          "lines": [
+            "Când marea luptă s-a sfârși",
+            "Acolo-mpărăția Ta,",
+            "Ce veselie mare-a fi –",
+            "O, Mire drag, de ce nu vii?"
+          ],
+          "number": 3
+        },
+        {
+          "id": "ro-s06",
+          "type": "chorus",
+          "pairKey": "chorus-6",
+          "lines": [
+            "Mai este loc la nunta Ta,",
+            "Unde doresc și mult aș vrea",
+            "Să fiu chemat de Tin-Isus,",
+            "Și să ne bucurăm nespus?"
+          ]
+        },
+        {
+          "id": "ro-s07",
+          "type": "verse",
+          "pairKey": "verse-7",
+          "lines": [
+            "Aș vrea, Isuse iubit, aș vrea",
+            "Să fiu și eu la nunta Ta.",
+            "În haine albe îmbrăcat,",
+            "Ah, Mire scump și minunat!"
+          ],
+          "number": 4
+        },
+        {
+          "id": "ro-s08",
+          "type": "chorus",
+          "pairKey": "chorus-8",
+          "lines": [
+            "Mai este loc la nunta Ta,",
+            "Unde doresc și mult aș vrea",
+            "Să fiu chemat de Tin-Isus,",
+            "Și să ne bucurăm nespus?"
+          ]
+        }
+      ],
+      "defaultOrder": [
+        "ro-s01",
+        "ro-s02",
+        "ro-s03",
+        "ro-s04",
+        "ro-s05",
+        "ro-s06",
+        "ro-s07",
+        "ro-s08"
+      ],
+      "music": {
+        "charts": {}
+      },
+      "alternativeTitles": [
+        "Isus iubit când vei veni"
+      ]
+    }
+  }
+}
