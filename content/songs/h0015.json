@@ -5,7 +5,11 @@
   "status": "published",
   "dateAdded": "2026-12-25",
   "originalTitle": "Пісня Соломона (Серед холоду та вітру)",
-  "categories": [],
+  "categories": [
+    "comfort",
+    "prayer",
+    "praise"
+  ],
   "tags": [],
   "translations": {
     "uk": {

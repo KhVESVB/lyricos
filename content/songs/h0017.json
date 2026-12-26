@@ -5,7 +5,11 @@
   "status": "published",
   "dateAdded": "2026-12-25",
   "originalTitle": "Ми прийшли до Тебе з хвалою!",
-  "categories": [],
+  "categories": [
+    "praise",
+    "thanksgiving",
+    "father"
+  ],
   "tags": [],
   "translations": {
     "uk": {

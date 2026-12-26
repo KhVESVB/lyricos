@@ -5,7 +5,12 @@
   "status": "published",
   "dateAdded": "2026-12-25",
   "originalTitle": "Ми Його діти",
-  "categories": [],
+  "categories": [
+    "fellowship",
+    "father",
+    "mission",
+    "praise"
+  ],
   "tags": [],
   "translations": {
     "uk": {

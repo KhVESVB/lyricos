@@ -5,7 +5,10 @@
   "status": "published",
   "dateAdded": "2026-12-25",
   "originalTitle": "Дух Святий! Тебе я потребую!",
-  "categories": [],
+  "categories": [
+    "spirit",
+    "prayer"
+  ],
   "tags": [],
   "translations": {
     "uk": {

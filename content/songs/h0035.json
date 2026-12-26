@@ -5,7 +5,10 @@
   "status": "published",
   "dateAdded": "2026-12-25",
   "originalTitle": "Моя молитва нехай лине",
-  "categories": [],
+  "categories": [
+    "prayer",
+    "salvation"
+  ],
   "tags": [],
   "translations": {
     "uk": {

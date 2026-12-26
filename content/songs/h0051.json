@@ -5,7 +5,10 @@
   "status": "published",
   "dateAdded": "2026-12-25",
   "originalTitle": "Ти є тут просто серед нас",
-  "categories": [],
+  "categories": [
+    "praise",
+    "comfort"
+  ],
   "tags": [],
   "translations": {
     "uk": {

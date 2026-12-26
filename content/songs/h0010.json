@@ -5,7 +5,10 @@
   "status": "published",
   "dateAdded": "2026-12-25",
   "originalTitle": "Нова радість стала",
-  "categories": [],
+  "categories": [
+    "christmas",
+    "praise"
+  ],
   "tags": [],
   "translations": {
     "uk": {

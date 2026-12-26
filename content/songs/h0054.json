@@ -5,7 +5,10 @@
   "status": "published",
   "dateAdded": "2026-12-25",
   "originalTitle": "Я вдячний, що Ти прийшов",
-  "categories": [],
+  "categories": [
+    "thanksgiving",
+    "comfort"
+  ],
   "tags": [],
   "translations": {
     "uk": {

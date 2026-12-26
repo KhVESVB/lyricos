@@ -5,7 +5,11 @@
   "status": "published",
   "dateAdded": "2026-12-25",
   "originalTitle": "Боже Святий, повстань над світом цим",
-  "categories": [],
+  "categories": [
+    "prayer",
+    "spirit",
+    "fellowship"
+  ],
   "tags": [],
   "translations": {
     "uk": {

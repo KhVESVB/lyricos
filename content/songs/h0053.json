@@ -5,7 +5,10 @@
   "status": "published",
   "dateAdded": "2026-12-25",
   "originalTitle": "Святий Бог",
-  "categories": [],
+  "categories": [
+    "praise",
+    "christ"
+  ],
   "tags": [],
   "translations": {
     "uk": {

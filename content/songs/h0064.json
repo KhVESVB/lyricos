@@ -5,7 +5,11 @@
   "status": "published",
   "dateAdded": "2026-12-25",
   "originalTitle": "Вільний",
-  "categories": [],
+  "categories": [
+    "salvation",
+    "mission",
+    "comfort"
+  ],
   "tags": [],
   "translations": {
     "uk": {

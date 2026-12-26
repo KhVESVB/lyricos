@@ -5,7 +5,12 @@
   "status": "published",
   "dateAdded": "2026-12-25",
   "originalTitle": "Славимо, ми славимо",
-  "categories": [],
+  "categories": [
+    "praise",
+    "father",
+    "fellowship",
+    "salvation"
+  ],
   "tags": [],
   "translations": {
     "uk": {

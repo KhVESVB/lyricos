@@ -5,7 +5,11 @@
   "status": "published",
   "dateAdded": "2026-12-25",
   "originalTitle": "Evanghelia are putere",
-  "categories": [],
+  "categories": [
+    "mission",
+    "salvation",
+    "christian-life"
+  ],
   "tags": [],
   "translations": {
     "ro": {
