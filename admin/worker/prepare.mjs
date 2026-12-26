@@ -9,3 +9,16 @@ for(const [from,to] of Object.entries({
   'lib/model.mjs':'model.mjs'
 })) await fs.copyFile(new URL(from,root),new URL(to,dest));
 console.log('Prepared only the four public admin UI assets.');
+
+// Cloudflare's repository build runs this only with an explicitly configured
+// private build variable. The generated config is ignored by Git.
+if(process.argv.includes('--cloudflare-build')){
+  const id=process.env.D1_DATABASE_ID?.trim();
+  if(!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)){
+    throw new Error('Set the D1_DATABASE_ID build variable to the existing lyricos-admin D1 database UUID.');
+  }
+  const config=JSON.parse(await fs.readFile(new URL('./wrangler.example.jsonc',import.meta.url),'utf8'));
+  config.d1_databases[0].database_id=id;
+  await fs.writeFile(new URL('./wrangler.jsonc',import.meta.url),JSON.stringify(config,null,2)+'\n');
+  console.log('Prepared private Cloudflare deployment configuration.');
+}

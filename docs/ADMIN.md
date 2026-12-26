@@ -55,6 +55,27 @@ the required secrets are configured. Do not link it from the public site yet.
 Do not enable preview URLs. The only asset directory is the generated four-file
 `public/` directory; do not substitute the entire repository or build directory.
 
+### Alternative: deploy using Cloudflare's GitHub integration
+
+After creating the database and initializing it with `schema.sql` in its dashboard
+Console, create a Worker named `lyricos-admin` using the Hello World starter.
+In the Worker's Settings → Builds, connect only the `KhVESVB/lyricos` repository.
+Use the main branch and project root, with these settings:
+
+- Build command: `node admin/worker/prepare.mjs --cloudflare-build`
+- Deploy command: `npx wrangler deploy --config admin/worker/wrangler.jsonc`
+- Build variable: `D1_DATABASE_ID` = the already-created database's UUID (from its
+  dashboard Overview). This is not a runtime secret or a credential. Do not commit it.
+- Disable non-production branch builds/preview deployments.
+- Optionally restrict build trigger paths to admin code, the shared stylesheet,
+  and shared model code; song-only commits don't need to redeploy the Worker.
+
+If the first build runs before the variable is added, it intentionally fails.
+Add the variable in the Build settings and retry. Keep all Google and GitHub
+credentials in the Worker's **runtime Secrets**, never in build variables.
+Confirm the deployment uses the existing database binding named `DB`.
+The service remains setup-required until its runtime secret configuration is complete.
+
 ## Step 2 — Google OAuth client
 
 In the church-controlled [Google Cloud console](https://console.cloud.google.com/),
