@@ -4,3 +4,10 @@ dist/
 admin/roles.json
 node_modules/
 .DS_Store
+
+# Private online-admin deployment files and generated assets
+admin/worker/wrangler.jsonc
+admin/worker/.dev.vars*
+admin/worker/.wrangler/
+admin/worker/public/
+admin/worker/.editor-test/
