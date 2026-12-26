@@ -19,14 +19,10 @@
           "type": "verse",
           "pairKey": "verse-1",
           "lines": [
-            "Nu te-ndoi, ci crede",
-            "Că după orice nor",
-            "E-un soare și mai dulce,",
-            "Și mai strălucitor.",
-            "Nu norul este veșnic,",
-            "Ci soarele-i acel",
-            "/: Ce-nvinge și rămâne",
-            "Stăpân în urmă, el. :/"
+            "Nu te-ndoi, ci crede că dincolo de nor",
+            "E-un soare și mai dulce, și mai strălucitor.",
+            "//: Nu norul este veșnic, ci soarele-i acel",
+            "Ce-nvinge și rămâne stăpân în urma El! ://"
           ],
           "number": 1
         },
@@ -35,14 +31,10 @@
           "type": "verse",
           "pairKey": "verse-2",
           "lines": [
-            "Nu te uita la tine,",
-            "Că ești atât de slab,",
-            "Nici la vrăjmașul care",
-            "Te-ar nimici degrab.",
-            "Nu te uita la ziduri,",
-            "La porțile de fier,",
-            "/: La ura ce scrâșnește,",
-            "Ci uită-te la cer! :/"
+            "Nu te uita la tine, că ești atât de slab,",
+            "Nici la vrăjmașul care te-ar nimici degrab.",
+            "//: Nu te uita la ziduri, la porțile de fier,",
+            "La ura ce scrâșnește, ci uită-te la cer! ://"
           ],
           "number": 2
         },
@@ -51,14 +43,10 @@
           "type": "verse",
           "pairKey": "verse-3",
           "lines": [
-            "Nu te-ndoi, ci crede",
-            "Că dincolo de tot",
-            "Veghează Dumnezeul",
-            "Puternic Savaot,",
-            "Că nici un păr nu-ți cade",
-            "Că nici o clipă nu-i,",
-            "/: Că nu-i nici o-ncercare,",
-            "Decât prin voia Lui! :/"
+            "Nu te-ndoi, ci crede că dincolo de tot",
+            "Veghează Dumnezeul puternic, Savaot,",
+            "//: Căci nici un păr nu-ți cade și nici o clipă nu-i,",
+            "Că nu-i nici o-ncercare decât prin voia Lui. ://"
           ],
           "number": 3
         },
@@ -67,14 +55,10 @@
           "type": "verse",
           "pairKey": "verse-4",
           "lines": [
-            "Că dacă crezi puternic,",
-            "Nimica nu-i spre rău,",
-            "Ci totul se va-ntoarce",
-            "Spre-un și mai bine-al tău.",
-            "Nu te-ndoi, ci crede",
-            "Că-n ceasul cel mai greu,",
-            "/: Clipită de clipită",
-            "Veghează Dumnezeu! :/"
+            "Iar dacă crezi puternic, nimica nu-i spre rău,",
+            "Ci totul se va-ntoarce spre-un și mai bine-al tău.",
+            "//: Nu te-ndoi, ci crede că-n ceasul cel mai greu,",
+            "În fiecare clipă veghează Dumnezeu! ://"
           ],
           "number": 4
         }
@@ -86,7 +70,95 @@
         "ro-s04"
       ],
       "music": {
-        "charts": {}
+        "charts": {
+          "ro-s01": [
+            "Nu [Bb]te-ndoi, ci [Eb]crede că [F]dincolo de [Bb]nor",
+            "E-un soare și mai [Eb]dulce, și [F]mai stră[Bb]lucitor.",
+            "//: Nu [Bb]norul este [Eb]veș[Bb]nic, ci [Eb]soarele-i [F]acel",
+            "Ce-[F7]nvinge și ră[Bb]mâne [Cm]stăpân în [F]urma [Bb]El! ://"
+          ]
+        },
+        "originalKey": "Bb",
+        "alternateArrangements": [
+          {
+            "title": "Nu te-ndoi, ci crede",
+            "sections": [
+              {
+                "id": "ro-s01",
+                "type": "verse",
+                "pairKey": "verse-1",
+                "lines": [
+                  "Nu te-ndoi, ci crede",
+                  "Că după orice nor",
+                  "E-un soare și mai dulce,",
+                  "Și mai strălucitor.",
+                  "Nu norul este veșnic,",
+                  "Ci soarele-i acel",
+                  "/: Ce-nvinge și rămâne",
+                  "Stăpân în urmă, el. :/"
+                ],
+                "number": 1
+              },
+              {
+                "id": "ro-s02",
+                "type": "verse",
+                "pairKey": "verse-2",
+                "lines": [
+                  "Nu te uita la tine,",
+                  "Că ești atât de slab,",
+                  "Nici la vrăjmașul care",
+                  "Te-ar nimici degrab.",
+                  "Nu te uita la ziduri,",
+                  "La porțile de fier,",
+                  "/: La ura ce scrâșnește,",
+                  "Ci uită-te la cer! :/"
+                ],
+                "number": 2
+              },
+              {
+                "id": "ro-s03",
+                "type": "verse",
+                "pairKey": "verse-3",
+                "lines": [
+                  "Nu te-ndoi, ci crede",
+                  "Că dincolo de tot",
+                  "Veghează Dumnezeul",
+                  "Puternic Savaot,",
+                  "Că nici un păr nu-ți cade",
+                  "Că nici o clipă nu-i,",
+                  "/: Că nu-i nici o-ncercare,",
+                  "Decât prin voia Lui! :/"
+                ],
+                "number": 3
+              },
+              {
+                "id": "ro-s04",
+                "type": "verse",
+                "pairKey": "verse-4",
+                "lines": [
+                  "Că dacă crezi puternic,",
+                  "Nimica nu-i spre rău,",
+                  "Ci totul se va-ntoarce",
+                  "Spre-un și mai bine-al tău.",
+                  "Nu te-ndoi, ci crede",
+                  "Că-n ceasul cel mai greu,",
+                  "/: Clipită de clipită",
+                  "Veghează Dumnezeu! :/"
+                ],
+                "number": 4
+              }
+            ],
+            "defaultOrder": [
+              "ro-s01",
+              "ro-s02",
+              "ro-s03",
+              "ro-s04"
+            ],
+            "music": {
+              "charts": {}
+            }
+          }
+        ]
       }
     }
   }

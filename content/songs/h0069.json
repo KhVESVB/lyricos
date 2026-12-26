@@ -21,65 +21,156 @@
           "pairKey": "verse-1",
           "lines": [
             "La umbra aripilor Tale",
-            "Loc de scăpare am",
-            "Și adăpost, și alinare",
-            "Și peste răni balsam."
+            "La Tine Doamne-alerg oricând",
+            "Sunt însetat după Cuvântul Tău",
+            "Flămând",
+            "Vreau cu Tine să vorbesc",
+            "Gânduri mii să-Ți împărtășesc",
+            "Vreau să las viața mea în mâna Ta"
           ],
-          "number": 1,
-          "repeat": 2
+          "number": 1
         },
         {
           "id": "ro-s02",
           "type": "chorus",
-          "pairKey": "chorus-2",
+          "pairKey": "chorus-1",
           "lines": [
-            "Eu strig către Dumnezeu",
-            "Către Cel Preaînalt",
-            "Căci El aude glasul meu",
-            "Mă scoate la loc larg"
-          ],
-          "repeat": 2
+            "Alerg cu-ntreaga mea ființă,",
+            "Alerg cu tot sufletul meu",
+            "Alerg la umbra aripilor Tale",
+            "Dumnezeu",
+            "Alerg ca vântul printre ramuri",
+            "Și caut fața Ta mereu",
+            "Alerg spre locul unde vom fi",
+            "Singuri Tu și eu."
+          ]
         },
         {
           "id": "ro-s03",
           "type": "verse",
-          "pairKey": "verse-3",
+          "pairKey": "verse-2",
           "lines": [
-            "El îmi trimite izbăvirea",
-            "Din mâna celui rău",
-            "Domnul lucrează pentru mine",
-            "Căci sunt copilul Său."
+            "La umbra aripilor Tale",
+            "Îmi place să m-adăpostesc",
+            "Lucrările mâinilor Tale mă uimesc",
+            "Vreau în liniște să stau",
+            "Viața mea să Ți-o predau",
+            "Vreau cu toată inima prezența Ta"
           ],
-          "number": 2,
-          "repeat": 2
-        },
-        {
-          "id": "ro-s04",
-          "type": "verse",
-          "pairKey": "verse-4",
-          "lines": [
-            "Vreau inima să-mi fie tare",
-            "Cu Domnul ne-ncetat",
-            "Și să-L slujesc, fără-ncetare",
-            "Căci pace El mi-a dat."
-          ],
-          "number": 3,
-          "repeat": 2
+          "number": 2
         }
       ],
       "defaultOrder": [
         "ro-s01",
-        "ro-s01",
         "ro-s02",
-        "ro-s02",
-        "ro-s03",
-        "ro-s03",
-        "ro-s04",
-        "ro-s04"
+        "ro-s03"
       ],
       "music": {
-        "charts": {}
+        "charts": {
+          "ro-s01": [
+            "La umbra [Bm]aripilor [Em]Tale",
+            "La Tine [A]Doamne-alerg [D]oricând",
+            "Sunt înse[Bm]tat după Cuvân[Em]tul Tău",
+            "[F#]Flămând",
+            "[Bm]Vreau cu [Em]Tine să vorbesc",
+            "[A]Gânduri [D]mii să-Ți împărtășesc",
+            "[Bm]Vreau să [Em]las viața [G]mea în mâna [F#]Ta"
+          ],
+          "ro-s02": [
+            "Alerg cu-ntreaga [Em]mea [A]ființă,",
+            "Alerg cu [D]tot sufletul [G]meu",
+            "Alerg la [Em]umbra aripilor [F#]Tale",
+            "[Bm]Dumnezeu[B7]",
+            "Alerg ca [Em]vântul printre [A]ramuri",
+            "Și caut [D]fața Ta [G]mereu",
+            "Alerg spre [Em]locul unde vom [F#]fi",
+            "Singuri [Bm]Tu și eu."
+          ],
+          "ro-s03": [
+            "La umbra [Bm]aripilor [Em]Tale",
+            "Îmi place să [A]m-adăpostesc[D]",
+            "Lucrările [Bm]mâinilor Tale [Em]mă uimesc[F#]",
+            "[Bm]Vreau în [Em]liniște să stau",
+            "[A]Viața [D]mea să Ți-o predau",
+            "[Bm]Vreau cu [Em]toată inima [G]prezența [F#]Ta"
+          ]
+        },
+        "originalKey": "Bm",
+        "alternateArrangements": [
+          {
+            "title": "La umbra aripilor Tale",
+            "sections": [
+              {
+                "id": "ro-s01",
+                "type": "verse",
+                "pairKey": "verse-1",
+                "lines": [
+                  "La umbra aripilor Tale",
+                  "Loc de scăpare am",
+                  "Și adăpost, și alinare",
+                  "Și peste răni balsam."
+                ],
+                "number": 1,
+                "repeat": 2
+              },
+              {
+                "id": "ro-s02",
+                "type": "chorus",
+                "pairKey": "chorus-2",
+                "lines": [
+                  "Eu strig către Dumnezeu",
+                  "Către Cel Preaînalt",
+                  "Căci El aude glasul meu",
+                  "Mă scoate la loc larg"
+                ],
+                "repeat": 2
+              },
+              {
+                "id": "ro-s03",
+                "type": "verse",
+                "pairKey": "verse-3",
+                "lines": [
+                  "El îmi trimite izbăvirea",
+                  "Din mâna celui rău",
+                  "Domnul lucrează pentru mine",
+                  "Căci sunt copilul Său."
+                ],
+                "number": 2,
+                "repeat": 2
+              },
+              {
+                "id": "ro-s04",
+                "type": "verse",
+                "pairKey": "verse-4",
+                "lines": [
+                  "Vreau inima să-mi fie tare",
+                  "Cu Domnul ne-ncetat",
+                  "Și să-L slujesc, fără-ncetare",
+                  "Căci pace El mi-a dat."
+                ],
+                "number": 3,
+                "repeat": 2
+              }
+            ],
+            "defaultOrder": [
+              "ro-s01",
+              "ro-s01",
+              "ro-s02",
+              "ro-s02",
+              "ro-s03",
+              "ro-s03",
+              "ro-s04",
+              "ro-s04"
+            ],
+            "music": {
+              "charts": {}
+            }
+          }
+        ]
       }
     }
-  }
+  },
+  "authors": [
+    "Gabi Iluț"
+  ]
 }

@@ -21,7 +21,7 @@
           "pairKey": "verse-1",
           "lines": [
             "Pe Isus cu cât Îl cunosc, cu atât vreau să fiu mai aproape de El,",
-            "Pe Mesia cu cât Îl iubesc cu atât mi-e mai drag numele Său."
+            "Pe Mesia cu cât Îl iubesc, cu atât mi-e mai drag numele Său."
           ],
           "number": 1
         },
@@ -41,9 +41,10 @@
           "type": "verse",
           "pairKey": "verse-3",
           "lines": [
-            "El e iubitul inimii",
-            "E dorul sufletului meu",
-            ":/ Prietenul adevărat  :/ La bine și la greu."
+            "El e iubitul inimii,",
+            "E dorul sufletului meu,",
+            "Prietenul adevărat,",
+            "Prietenul adevărat la bine și greu."
           ],
           "number": 2
         }
@@ -54,7 +55,73 @@
         "ro-s03"
       ],
       "music": {
-        "charts": {}
+        "charts": {
+          "ro-s01": [
+            "Pe [Bb]Isus cu cât Îl cunosc, cu atât [Gm]vreau să fiu mai aproape de El,",
+            "Pe [Eb]Mesia cu cât Îl iubesc, [Cm]cu atât mi-e mai drag numele [F]Său."
+          ],
+          "ro-s02": [
+            "[D]",
+            "El e mai [Gm]dulce ca mierea din [Dm]faguri,",
+            "Mai pre[Eb]țios ca orice [Bb]tezaur.[D]",
+            "Mai lumi[Gm]nos ca raza [Dm]soarelui,",
+            "El e mai [Eb]tare [Cm]ca stânca mun[F]telui."
+          ],
+          "ro-s03": [
+            "[Bb]El [Gm]e iubitul ini[Cm]mii,",
+            "E [F]dorul sufletului [Bb]meu,",
+            "Prie[Gm]tenul adevă[Cm]rat,",
+            "[F]Prietenul adevărat la bine și [Bb]greu."
+          ]
+        },
+        "originalKey": "Gm",
+        "alternateArrangements": [
+          {
+            "title": "El e mai dulce",
+            "sections": [
+              {
+                "id": "ro-s01",
+                "type": "verse",
+                "pairKey": "verse-1",
+                "lines": [
+                  "Pe Isus cu cât Îl cunosc, cu atât vreau să fiu mai aproape de El,",
+                  "Pe Mesia cu cât Îl iubesc cu atât mi-e mai drag numele Său."
+                ],
+                "number": 1
+              },
+              {
+                "id": "ro-s02",
+                "type": "chorus",
+                "pairKey": "chorus-2",
+                "lines": [
+                  "El e mai dulce ca mierea din faguri,",
+                  "Mai prețios ca orice tezaur.",
+                  "Mai luminos ca raza soarelui,",
+                  "El e mai tare ca stânca muntelui."
+                ]
+              },
+              {
+                "id": "ro-s03",
+                "type": "verse",
+                "pairKey": "verse-3",
+                "lines": [
+                  "El e iubitul inimii",
+                  "E dorul sufletului meu",
+                  ":/ Prietenul adevărat  :/ La bine și la greu."
+                ],
+                "number": 2
+              }
+            ],
+            "defaultOrder": [
+              "ro-s01",
+              "ro-s02",
+              "ro-s03"
+            ],
+            "music": {
+              "charts": {}
+            }
+          }
+        ]
       }
     }
   }

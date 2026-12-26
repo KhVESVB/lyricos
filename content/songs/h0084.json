@@ -32,8 +32,8 @@
           "pairKey": "chorus-2",
           "lines": [
             "Spre lauda Ta, spre lauda Ta,",
-            "Isuse, cu foc vom cânta;",
-            "În veci Te slăvim, în veci Te mărim,",
+            "Isuse, cu foc vom cânta!",
+            "În veci Te slăvim, în veci Te iubim",
             "Prin harul pe care-l primim."
           ],
           "repeat": 2
@@ -84,7 +84,99 @@
         "ro-s05"
       ],
       "music": {
-        "charts": {}
+        "charts": {
+          "ro-s01": [
+            "[C]Pe sfânta vieții că[G]rare,",
+            "[F]Isuse, prin har aler[G]găm;",
+            "Și [C]flori de iubire, și [G]soare,",
+            "Spre [F]lauda [C]Ta [G]semă[C]năm."
+          ],
+          "ro-s02": [
+            "[F]Spre lauda [C]Ta, spre lauda [G]Ta,",
+            "I[F]suse, cu foc vom [C]cânta!",
+            "În [F]veci Te slăvim, [C]în veci Te iu[G]bim",
+            "Prin [F]harul pe [C]care-l [G]pri[C]mim."
+          ]
+        },
+        "originalKey": "C",
+        "alternateArrangements": [
+          {
+            "title": "Pe sfânta vieții cărare",
+            "sections": [
+              {
+                "id": "ro-s01",
+                "type": "verse",
+                "pairKey": "verse-1",
+                "lines": [
+                  "Pe sfânta vieții cărare,",
+                  "Isuse, prin har alergăm;",
+                  "Și flori de iubire, și soare,",
+                  "Spre lauda Ta semănăm."
+                ],
+                "number": 1
+              },
+              {
+                "id": "ro-s02",
+                "type": "chorus",
+                "pairKey": "chorus-2",
+                "lines": [
+                  "Spre lauda Ta, spre lauda Ta,",
+                  "Isuse, cu foc vom cânta;",
+                  "În veci Te slăvim, în veci Te mărim,",
+                  "Prin harul pe care-l primim."
+                ],
+                "repeat": 2
+              },
+              {
+                "id": "ro-s03",
+                "type": "verse",
+                "pairKey": "verse-3",
+                "lines": [
+                  "În lupta cea bună-a credinței,",
+                  "’Napoi nicidecum să nu dăm;",
+                  "Suntem rânduiți biruinței,",
+                  "Spre lauda Ta, când luptăm."
+                ],
+                "number": 2
+              },
+              {
+                "id": "ro-s04",
+                "type": "verse",
+                "pairKey": "verse-4",
+                "lines": [
+                  "Ne-ai pus în ogorul iubirii,",
+                  "Poverile ei să purtăm;",
+                  "Să fim la-nălțimea menirii,",
+                  "Spre lauda Ta să lucrăm."
+                ],
+                "number": 3
+              },
+              {
+                "id": "ro-s05",
+                "type": "verse",
+                "pairKey": "verse-5",
+                "lines": [
+                  "În toate-mpreună cu Tine,",
+                  "Isuse, ne-ai pus ca să stăm;",
+                  "Prin Tine și astăzi și mâine,",
+                  "Spre lauda Ta, noi cântăm."
+                ],
+                "number": 4
+              }
+            ],
+            "defaultOrder": [
+              "ro-s01",
+              "ro-s02",
+              "ro-s02",
+              "ro-s03",
+              "ro-s04",
+              "ro-s05"
+            ],
+            "music": {
+              "charts": {}
+            }
+          }
+        ]
       }
     }
   }

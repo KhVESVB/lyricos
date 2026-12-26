@@ -22,10 +22,10 @@
           "pairKey": "verse-1",
           "lines": [
             "O, ce veste minunată!",
-            "În Betleem ni se-arată",
-            "/: Că a născut prunc,",
-            "Prunc din Duhul Sfânt,",
-            "Fecioara Maria :/"
+            "În Viflaim ni s-arată",
+            "Astăzi s-a născut",
+            "Cel făr-de-nceput",
+            "Cum au spus prorocii."
           ],
           "number": 1
         },
@@ -34,11 +34,11 @@
           "type": "verse",
           "pairKey": "verse-2",
           "lines": [
-            "Că la Betleem Maria",
-            "Săvârșind călătoria,",
-            "/: În sărac sălaș,",
-            "Lângă-acel oraș,",
-            "Naște pe Mesia. :/"
+            "Că la Viflaim Maria",
+            "Săvârșind călătoria",
+            "Într-un mic sălaș,",
+            "Lângă-acel oraș",
+            "A născut pe Mesia."
           ],
           "number": 2
         },
@@ -47,11 +47,11 @@
           "type": "verse",
           "pairKey": "verse-3",
           "lines": [
-            "Pe Fiul în al Său nume,",
-            "Tatăl L-a trimis în lume,",
-            "/: Să se nască",
-            "Și să crească,",
-            "Să ne mântuiască. :/"
+            "Pe Fiul în al Său nume",
+            "Tatăl L-a trimis în lume",
+            "Să se nască,",
+            "Și să crească",
+            "Să ne mântuiască."
           ],
           "number": 3
         },
@@ -76,7 +76,84 @@
         "ro-s04"
       ],
       "music": {
-        "charts": {}
+        "charts": {
+          "ro-s01": [
+            "[G]O, ce veste minu[D]na[G]tă![D]",
+            "[G]În Viflaim ni s-a[D]ra[G]tă[D]",
+            "[G]Astăzi s-a [C]năs[D]cut",
+            "[G]Cel făr-de-nce[D]put[G]",
+            "[D]Cum au spus proro[G]cii."
+          ]
+        },
+        "originalKey": "G",
+        "alternateArrangements": [
+          {
+            "title": "O, ce veste minunată!",
+            "sections": [
+              {
+                "id": "ro-s01",
+                "type": "verse",
+                "pairKey": "verse-1",
+                "lines": [
+                  "O, ce veste minunată!",
+                  "În Betleem ni se-arată",
+                  "/: Că a născut prunc,",
+                  "Prunc din Duhul Sfânt,",
+                  "Fecioara Maria :/"
+                ],
+                "number": 1
+              },
+              {
+                "id": "ro-s02",
+                "type": "verse",
+                "pairKey": "verse-2",
+                "lines": [
+                  "Că la Betleem Maria",
+                  "Săvârșind călătoria,",
+                  "/: În sărac sălaș,",
+                  "Lângă-acel oraș,",
+                  "Naște pe Mesia. :/"
+                ],
+                "number": 2
+              },
+              {
+                "id": "ro-s03",
+                "type": "verse",
+                "pairKey": "verse-3",
+                "lines": [
+                  "Pe Fiul în al Său nume,",
+                  "Tatăl L-a trimis în lume,",
+                  "/: Să se nască",
+                  "Și să crească,",
+                  "Să ne mântuiască. :/"
+                ],
+                "number": 3
+              },
+              {
+                "id": "ro-s04",
+                "type": "verse",
+                "pairKey": "verse-4",
+                "lines": [
+                  "E Isus Păstorul mare",
+                  "Turmă ca El nimeni n-are",
+                  "/: Noi îl lăudăm",
+                  "Și ne închinăm",
+                  "Cu credință tare. :/"
+                ],
+                "number": 4
+              }
+            ],
+            "defaultOrder": [
+              "ro-s01",
+              "ro-s02",
+              "ro-s03",
+              "ro-s04"
+            ],
+            "music": {
+              "charts": {}
+            }
+          }
+        ]
       }
     }
   }

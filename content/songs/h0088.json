@@ -32,9 +32,9 @@
           "type": "verse",
           "pairKey": "verse-2",
           "lines": [
-            "Se minte, se fură, se-njură, se bea,",
-            "Se fac fapte urâte.",
-            "Aceasta e lumea în ziua de azi,",
+            "Se fură, se minte, se-njură, se bea,",
+            "Se fac doar fapte urâte.",
+            "Aceasta e lumea din ziua de azi,",
             "Ne spune Sfânta Scriptură."
           ],
           "number": 1
@@ -56,12 +56,10 @@
           "type": "verse",
           "pairKey": "verse-4",
           "lines": [
-            "Părinții se-ntreabă:",
-            "De ce-a lor copil",
-            "Se poartă așa de ciudat?",
-            "De ce nu ne-ascultă,",
-            "De ce se prefac,",
-            "Mereu că nu îi aud?"
+            "Părinții se miră de ce-ai lor copii",
+            "Se poartă atât de ciudat.",
+            "De ce nu-i ascultă, de ce se prefac,",
+            "Mereu că n-aud nimic."
           ],
           "number": 3
         },
@@ -81,14 +79,114 @@
       ],
       "defaultOrder": [
         "ro-s01",
-        "ro-s01",
         "ro-s02",
         "ro-s03",
         "ro-s04",
         "ro-s05"
       ],
       "music": {
-        "charts": {}
+        "charts": {
+          "ro-s01": [
+            "[Em]Avem nevoie de [G]Dumnezeu,",
+            "De [D]Dumnezeu, da, de [Em]Dumnezeu.",
+            "[Em]Avem nevoie de [G]Dumnezeu,",
+            "Mai [D]mult ca [Em]oricând."
+          ],
+          "ro-s02": [
+            "[Em]Se fură, se minte, se-[D]njură, se bea,",
+            "Se [B7]fac doar fapte [Em]urâte.",
+            "[Em]Aceasta e lumea din [D]ziua de azi,",
+            "Ne [B7]spune Sfânta [Em]Scriptură."
+          ],
+          "ro-s04": [
+            "[Em]Părinții se miră de ce-ai [D]lor copii",
+            "Se [B7]poartă atât de [Em]ciudat.",
+            "[Em]De ce nu-i ascultă, de [D]ce se prefac,",
+            "Me[B7]reu că n-aud [Em]nimic."
+          ]
+        },
+        "originalKey": "Em",
+        "alternateArrangements": [
+          {
+            "title": "Avem nevoie de Dumnezeu",
+            "sections": [
+              {
+                "id": "ro-s01",
+                "type": "chorus",
+                "pairKey": "chorus-1",
+                "lines": [
+                  "Avem nevoie de Dumnezeu,",
+                  "De Dumnezeu, da, de Dumnezeu.",
+                  "Avem nevoie de Dumnezeu,",
+                  "Mai mult ca oricând."
+                ],
+                "repeat": 2
+              },
+              {
+                "id": "ro-s02",
+                "type": "verse",
+                "pairKey": "verse-2",
+                "lines": [
+                  "Se minte, se fură, se-njură, se bea,",
+                  "Se fac fapte urâte.",
+                  "Aceasta e lumea în ziua de azi,",
+                  "Ne spune Sfânta Scriptură."
+                ],
+                "number": 1
+              },
+              {
+                "id": "ro-s03",
+                "type": "verse",
+                "pairKey": "verse-3",
+                "lines": [
+                  "Soția și soțul se ceartă mereu,",
+                  "Și se întreabă: de ce?",
+                  "Nu se înțeleg frații ei între ei,",
+                  "De ce, de ce, de ce?"
+                ],
+                "number": 2
+              },
+              {
+                "id": "ro-s04",
+                "type": "verse",
+                "pairKey": "verse-4",
+                "lines": [
+                  "Părinții se-ntreabă:",
+                  "De ce-a lor copil",
+                  "Se poartă așa de ciudat?",
+                  "De ce nu ne-ascultă,",
+                  "De ce se prefac,",
+                  "Mereu că nu îi aud?"
+                ],
+                "number": 3
+              },
+              {
+                "id": "ro-s05",
+                "type": "verse",
+                "pairKey": "verse-5",
+                "lines": [
+                  "Pătrunde O, Doamne,",
+                  "Azi în inima mea",
+                  "Și Curăță tot ce-i rău.",
+                  "O pildă să fiu, și-o lumină aș vrea,",
+                  "Pentru tot ce-i al Tău."
+                ],
+                "number": 4
+              }
+            ],
+            "defaultOrder": [
+              "ro-s01",
+              "ro-s01",
+              "ro-s02",
+              "ro-s03",
+              "ro-s04",
+              "ro-s05"
+            ],
+            "music": {
+              "charts": {}
+            }
+          }
+        ]
       }
     }
   }

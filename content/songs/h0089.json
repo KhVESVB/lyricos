@@ -34,7 +34,7 @@
           "pairKey": "chorus-2",
           "lines": [
             "Ești trandafirul cel din Saron,",
-            "Ești crinul alb imaculat.",
+            "Ești crinul alb imaculat,",
             "Singură floare ce emană",
             "Parfumul cel mai minunat!"
           ]
@@ -59,7 +59,7 @@
           "lines": [
             "Ai rămas și vei rămâne",
             "Un parfum divin și sfânt!",
-            "Vreau și eu să-Ți semăn, Doamne",
+            "Vreau și eu să-Ți semăn, Doamne,",
             "Cât voi trăi pe Pământ!"
           ],
           "number": 3,
@@ -72,11 +72,107 @@
         "ro-s02",
         "ro-s03",
         "ro-s03",
+        "ro-s02",
         "ro-s04",
         "ro-s04"
       ],
       "music": {
-        "charts": {}
+        "charts": {
+          "ro-s01": [
+            "N-ai [Am]în lume asemă[Dm]nare,",
+            "Tranda[G]firule sub[C]lim!",
+            "Nu exi[Am]stă crin sub soa[Dm]re,",
+            "Cum e Dom[E]nul meu di[Am]vin!"
+          ],
+          "ro-s02": [
+            "Ești tran[Dm]dafirul cel din Sa[G]ron,",
+            "Ești crinul [C]alb imacu[Am]lat,",
+            "Singură [Dm]floare ce ema[E]nă",
+            "Parfumul cel mai [Am]minunat!"
+          ],
+          "ro-s03": [
+            "Nu exi[Am]stă asemă[Dm]nare,",
+            "Nu e [G]crin mai minu[C]nat,",
+            "Tranda[Am]fir să se compa[Dm]re,",
+            "Cu al [E]nostru Împă[Am]rat!"
+          ],
+          "ro-s04": [
+            "Ai ră[Am]mas și vei ră[Dm]mâne",
+            "Un par[G]fum divin și [C]sfânt!",
+            "Vreau și [Am]eu să-Ți semăn, [Dm]Doamne,",
+            "Cât voi [E]trăi pe Pă[Am]mânt!"
+          ]
+        },
+        "originalKey": "Am",
+        "alternateArrangements": [
+          {
+            "title": "Trandafirul din Saron",
+            "sections": [
+              {
+                "id": "ro-s01",
+                "type": "verse",
+                "pairKey": "verse-1",
+                "lines": [
+                  "N-ai în lume asemănare,",
+                  "Trandafirule sublim!",
+                  "Nu există crin sub soare,",
+                  "Cum e Domnul meu divin!"
+                ],
+                "number": 1,
+                "repeat": 2
+              },
+              {
+                "id": "ro-s02",
+                "type": "chorus",
+                "pairKey": "chorus-2",
+                "lines": [
+                  "Ești trandafirul cel din Saron,",
+                  "Ești crinul alb imaculat.",
+                  "Singură floare ce emană",
+                  "Parfumul cel mai minunat!"
+                ]
+              },
+              {
+                "id": "ro-s03",
+                "type": "verse",
+                "pairKey": "verse-3",
+                "lines": [
+                  "Nu există asemănare,",
+                  "Nu e crin mai minunat,",
+                  "Trandafir să se compare,",
+                  "Cu al nostru Împărat!"
+                ],
+                "number": 2,
+                "repeat": 2
+              },
+              {
+                "id": "ro-s04",
+                "type": "verse",
+                "pairKey": "verse-4",
+                "lines": [
+                  "Ai rămas și vei rămâne",
+                  "Un parfum divin și sfânt!",
+                  "Vreau și eu să-Ți semăn, Doamne",
+                  "Cât voi trăi pe Pământ!"
+                ],
+                "number": 3,
+                "repeat": 2
+              }
+            ],
+            "defaultOrder": [
+              "ro-s01",
+              "ro-s01",
+              "ro-s02",
+              "ro-s03",
+              "ro-s03",
+              "ro-s04",
+              "ro-s04"
+            ],
+            "music": {
+              "charts": {}
+            }
+          }
+        ]
       }
     }
   }

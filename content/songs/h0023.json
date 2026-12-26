@@ -20,8 +20,8 @@
           "type": "verse",
           "pairKey": "verse-1",
           "lines": [
-            "Când Isus Hristos m-a mântuit",
-            "Har din harul Său, El mi-a dăruit.",
+            "Când Isus Hristos m-a mântuit,",
+            "Har din harul Său El mi-a dăruit;",
             "Pacea Lui mă face fericit",
             "Și mă-ndeamnă-ntruna să Îi cânt."
           ],
@@ -32,7 +32,7 @@
           "type": "chorus",
           "pairKey": "chorus-2",
           "lines": [
-            "Doamne,Te slăvesc și Îți mulțumesc",
+            "Doamne, Te slăvesc și Îți mulțumesc",
             "Pentru bunătatea-Ți mare,",
             "Pentru încercări, binecuvântări,",
             "Doamne, azi Îți mulțumesc."
@@ -55,7 +55,7 @@
           "type": "chorus",
           "pairKey": "chorus-4",
           "lines": [
-            "Doamne,Te slăvesc și Îți mulțumesc",
+            "Doamne, Te slăvesc și Îți mulțumesc",
             "Pentru bunătatea-Ți mare,",
             "Pentru încercări, binecuvântări,",
             "Doamne, azi Îți mulțumesc."
@@ -78,7 +78,7 @@
           "type": "chorus",
           "pairKey": "chorus-6",
           "lines": [
-            "Doamne,Te slăvesc și Îți mulțumesc",
+            "Doamne, Te slăvesc și Îți mulțumesc",
             "Pentru bunătatea-Ți mare,",
             "Pentru încercări, binecuvântări,",
             "Doamne, azi Îți mulțumesc."
@@ -94,7 +94,120 @@
         "ro-s06"
       ],
       "music": {
-        "charts": {}
+        "charts": {
+          "ro-s01": [
+            "[G]Când Isus Hristos [C]m-a mântu[G]it,[Em]",
+            "[Am]Har din harul [D]Său El mi-a dăru[D]it;[G]",
+            "[G]Pacea Lui mă [C]face feri[G]cit[Em]",
+            "[Am]Și mă-ndeamnă-[D]ntruna să Îi [G]cânt."
+          ],
+          "ro-s02": [
+            "[G]Doamne, Te slăvesc și Îți [Am]mulțumesc",
+            "[D]Pentru bunătatea-Ți [C]ma[G]re,",
+            "[G]Pentru încercări, [Am]binecuvântări,",
+            "[D]Doamne, azi Îți mulțu[G]mesc."
+          ],
+          "ro-s04": [
+            "[G]Doamne, Te slăvesc și Îți [Am]mulțumesc",
+            "[D]Pentru bunătatea-Ți [C]ma[G]re,",
+            "[G]Pentru încercări, [Am]binecuvântări,",
+            "[D]Doamne, azi Îți mulțu[G]mesc."
+          ],
+          "ro-s06": [
+            "[G]Doamne, Te slăvesc și Îți [Am]mulțumesc",
+            "[D]Pentru bunătatea-Ți [C]ma[G]re,",
+            "[G]Pentru încercări, [Am]binecuvântări,",
+            "[D]Doamne, azi Îți mulțu[G]mesc."
+          ]
+        },
+        "originalKey": "G",
+        "alternateArrangements": [
+          {
+            "title": "Când Isus Hristos m-a mântuit",
+            "sections": [
+              {
+                "id": "ro-s01",
+                "type": "verse",
+                "pairKey": "verse-1",
+                "lines": [
+                  "Când Isus Hristos m-a mântuit",
+                  "Har din harul Său, El mi-a dăruit.",
+                  "Pacea Lui mă face fericit",
+                  "Și mă-ndeamnă-ntruna să Îi cânt."
+                ],
+                "number": 1
+              },
+              {
+                "id": "ro-s02",
+                "type": "chorus",
+                "pairKey": "chorus-2",
+                "lines": [
+                  "Doamne,Te slăvesc și Îți mulțumesc",
+                  "Pentru bunătatea-Ți mare,",
+                  "Pentru încercări, binecuvântări,",
+                  "Doamne, azi Îți mulțumesc."
+                ]
+              },
+              {
+                "id": "ro-s03",
+                "type": "verse",
+                "pairKey": "verse-3",
+                "lines": [
+                  "Viața mea-mpreună cu Isus",
+                  "E un cer senin, cer de soare plin.",
+                  "Frică, griji, nevoi eu nu cunosc",
+                  "Căci de toate de la El primesc."
+                ],
+                "number": 2
+              },
+              {
+                "id": "ro-s04",
+                "type": "chorus",
+                "pairKey": "chorus-4",
+                "lines": [
+                  "Doamne,Te slăvesc și Îți mulțumesc",
+                  "Pentru bunătatea-Ți mare,",
+                  "Pentru încercări, binecuvântări,",
+                  "Doamne, azi Îți mulțumesc."
+                ]
+              },
+              {
+                "id": "ro-s05",
+                "type": "verse",
+                "pairKey": "verse-5",
+                "lines": [
+                  "Vreau să știe toți că-s fericit",
+                  "Cu Isus al meu, ce m-a mântuit.",
+                  "Vreau de-acum doar Lui să Îi slujesc,",
+                  "Prin viața mea să-I mulțumesc."
+                ],
+                "number": 3
+              },
+              {
+                "id": "ro-s06",
+                "type": "chorus",
+                "pairKey": "chorus-6",
+                "lines": [
+                  "Doamne,Te slăvesc și Îți mulțumesc",
+                  "Pentru bunătatea-Ți mare,",
+                  "Pentru încercări, binecuvântări,",
+                  "Doamne, azi Îți mulțumesc."
+                ]
+              }
+            ],
+            "defaultOrder": [
+              "ro-s01",
+              "ro-s02",
+              "ro-s03",
+              "ro-s04",
+              "ro-s05",
+              "ro-s06"
+            ],
+            "music": {
+              "charts": {}
+            }
+          }
+        ]
       }
     }
   }
