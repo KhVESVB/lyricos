@@ -1,0 +1,21 @@
+{
+  "name": "lyricos-popularity",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-26",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "COUNTS",
+      "database_name": "lyricos-popularity",
+      "database_id": "REPLACE_WITH_POPULARITY_DATABASE_ID"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "REQUEST_LIMIT",
+      "namespace_id": "48261709",
+      "simple": {"limit": 60, "period": 60}
+    }
+  ]
+}

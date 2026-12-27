@@ -11,3 +11,9 @@ admin/worker/.dev.vars*
 admin/worker/.wrangler/
 admin/worker/public/
 admin/worker/.editor-test/
+
+# Dedicated public popularity service generated files
+popularity/wrangler.jsonc
+popularity/published-ids.json
+popularity/.wrangler/
+popularity/.dev.vars*
