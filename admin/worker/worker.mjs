@@ -1,6 +1,5 @@
 // LyricOS online administration. Cloudflare Worker + D1. No credentials in source.
 import {validateSong,ID} from '../../lib/model.mjs';
-import categories from '../../content/taxonomy/categories.json' with {type:'json'};
 const REPO='KhVESVB/lyricos', BRANCH='main';
 const MAX_BODY=512000;
 const encoder=new TextEncoder(), decoder=new TextDecoder();
@@ -130,13 +129,99 @@ export function createWorker(fetcher=fetch){
   try{const f=await gh(contents(pathname(id))+'?ref='+BRANCH,t);return {song:decodeFile(f),sha:f.sha}}
   catch(e){if(e.githubStatus===404)return null;throw e}
  }
- async function tags(t){const f=await gh(contents('content/taxonomy/tags.json')+'?ref='+BRANCH,t);const data=decodeFile(f);if(!Array.isArray(data))reject(502,'Invalid taxonomy');return {data,sha:f.sha}}
- async function listSongs(t){
-  // One GraphQL request, rather than one request per song on the free Worker tier.
-  const result=await gh('/graphql',t,'POST',{query:'query { repository(owner:"KhVESVB",name:"lyricos"){ object(expression:"main:content/songs"){ ... on Tree { entries { name object { ... on Blob { text } } } } } } }'});
+ // Repository snapshots and atomic multi-file commits. Every write is scoped to
+ // known content paths, uses the current branch parent and is non-force.
+ async function taxonomy(kind,t,ref=BRANCH){
+  if(!['categories','tags'].includes(kind))reject(400,'Invalid taxonomy');
+  const f=await gh(contents('content/taxonomy/'+kind+'.json')+'?ref='+ref,t);
+  const data=decodeFile(f);if(!Array.isArray(data))reject(502,'Invalid taxonomy');return {data,sha:f.sha};
+ }
+ async function tags(t){return taxonomy('tags',t)}
+ async function songRecords(t,ref=BRANCH){
+  const result=await gh('/graphql',t,'POST',{query:'query($expr:String!) { repository(owner:"KhVESVB",name:"lyricos"){ object(expression:$expr){ ... on Tree { entries { name oid object { ... on Blob { text } } } } } } }',variables:{expr:ref+':content/songs'}});
   const entries=result.data?.repository?.object?.entries;if(result.errors||!Array.isArray(entries))reject(502,'Unable to load song index');
-  const songs=[];for(const e of entries){if(typeof e.name!=='string'||!e.name.endsWith('.json')||typeof e.object?.text!=='string')continue;try{const s=JSON.parse(e.object.text),id=e.name.slice(0,-5);if(s.id===id&&ID.test(id))songs.push({id,title:Object.values(s.translations||{})[0]?.title||s.originalTitle||id,status:s.status})}catch{}}
-  return songs.sort((a,b)=>a.title.localeCompare(b.title));
+  const songs=[];for(const e of entries){if(typeof e.name!=='string'||!e.name.endsWith('.json'))continue;
+   try{const song=JSON.parse(e.object.text),id=e.name.slice(0,-5);if(song.id!==id||!ID.test(id))throw Error();songs.push({song,sha:e.oid})}catch{reject(502,'Invalid song record in repository')}
+  }return songs;
+ }
+ function summary({song:s,sha}){
+  const translations=s.translations||{},titles=Object.fromEntries(Object.entries(translations).map(([l,v])=>[l,v.title]));
+  return {id:s.id,sha,title:Object.values(titles)[0]||s.originalTitle||s.id,titles,languages:Object.keys(titles),status:s.status,slug:s.slug,dateAdded:s.dateAdded,categories:s.categories||[],tags:s.tags||[],authors:s.authors||[],hasChords:Object.values(translations).some(v=>Object.values(v.music?.charts||{}).some(lines=>lines.length>0))};
+ }
+ async function listSongs(t){return (await songRecords(t)).map(summary).sort((a,b)=>a.title.localeCompare(b.title))}
+ async function snapshot(t){
+  const root='/repos/'+REPO+'/git',head=await gh(root+'/ref/heads/'+BRANCH,t),parent=head.object?.sha;
+  if(!isSHA(parent))reject(502,'Invalid repository head');
+  const commit=await gh(root+'/commits/'+parent,t),tree=commit.tree?.sha;
+  if(!isSHA(tree))reject(502,'Invalid repository tree');
+  const [cat,tag,records]=await Promise.all([taxonomy('categories',t,parent),taxonomy('tags',t,parent),songRecords(t,parent)]);
+  return {root,parent,tree,categories:cat.data,tags:tag.data,records};
+ }
+ const json=x=>JSON.stringify(x,null,2)+'\n';
+ const entry=(path,content)=>({path,mode:'100644',type:'blob',content:json(content)});
+ function validateRecord(song,cat,tag){
+  let errors;try{errors=validateSong(song,cat.map(x=>x.id))}catch{reject(400,'Malformed song')}
+  if(errors.length)reject(400,errors.join('; ').slice(0,600));
+  if((song.tags||[]).some(x=>!tag.some(k=>k.id===x)))reject(400,'Unknown tag');
+ }
+ async function commitFiles(snap,entries,message,t,env,profile,admin=false){
+  if(!entries.length)reject(400,'No changes to publish');
+  const active=await session(profile,env);if(!active||(admin&&active.role!=='admin'))reject(403,'Access was revoked or administrator required');
+  const tree=await gh(snap.root+'/trees',t,'POST',{base_tree:snap.tree,tree:entries});
+  const commit=await gh(snap.root+'/commits',t,'POST',{message,tree:tree.sha,parents:[snap.parent]});
+  if(!isSHA(commit.sha))reject(502,'Invalid GitHub commit');
+  const current=await session(profile,env);if(!current||(admin&&current.role!=='admin'))reject(403,'Access was revoked or administrator required');
+  await gh(snap.root+'/refs/heads/'+BRANCH,t,'PATCH',{sha:commit.sha,force:false});
+  return commit.sha;
+ }
+ async function classify(req,env,s,profile,t){
+  const d=await body(req),items=d.items,kind=d.kind;
+  if(!Array.isArray(items)||!items.length||items.length>250||!['categories','tags'].includes(kind)||!['add','remove'].includes(d.action)||!ID.test(d.id||''))reject(400,'Invalid bulk assignment');
+  const snap=await snapshot(t);if(!snap[kind].some(x=>x.id===d.id))reject(400,'Unknown classification');
+  const entries=[],seen=new Set();
+  for(const item of items){if(!item||!ID.test(item.id||'')||!isSHA(item.sha)||seen.has(item.id))reject(400,'Invalid song revision');seen.add(item.id);
+   const old=snap.records.find(x=>x.song.id===item.id);if(!old||old.sha!==item.sha)reject(409,'Song revision conflict; refresh the song list');
+   const song=old.song;const values=song[kind]||[];const updated=d.action==='add'?[...new Set([...values,d.id])]:values.filter(v=>v!==d.id);
+   if(JSON.stringify(values)===JSON.stringify(updated))continue;song[kind]=updated;
+   validateRecord(song,snap.categories,snap.tags);entries.push(entry(pathname(song.id),song));
+  }
+  const commit=await commitFiles(snap,entries,'LyricOS: bulk '+kind+' '+d.action,t,env,profile);
+  const logged=await audit(env,s.email,'bulk-classify',kind+':'+d.id+' ('+entries.length+')',commit);
+  return reply(200,{commit,count:entries.length,auditLogged:logged,status:'committed-not-deployed'});
+ }
+ async function manageTaxonomy(req,env,s,profile,t){
+  requireAdmin(s);const d=await body(req),kind=d.kind;
+  if(!['categories','tags'].includes(kind)||!['create','rename','delete','merge'].includes(d.action)||typeof d.id!=='string'||!ID.test(d.id))reject(400,'Invalid taxonomy action');
+  const snap=await snapshot(t);let list=snap[kind],old=list.find(x=>x.id===d.id),entries=[];
+  if(d.action==='create'||d.action==='rename'){
+   const {uk,ro}=d;if(typeof uk!=='string'||typeof ro!=='string'||!uk.trim()||!ro.trim()||uk.length>100||ro.length>100)reject(400,'Both translated names required');
+   if(list.some(x=>x.id!==d.id&&(x.uk.toLowerCase()===uk.trim().toLowerCase()||x.ro.toLowerCase()===ro.trim().toLowerCase())))reject(409,'Duplicate name');
+   if(d.action==='create'){if(old)reject(409,'Duplicate ID');list.push({id:d.id,uk:uk.trim(),ro:ro.trim(),...(kind==='categories'?{group:'other'}:{})})}
+   else{if(!old)reject(404,'Classification not found');Object.assign(old,{uk:uk.trim(),ro:ro.trim()})}
+  }else{
+   if(!old)reject(404,'Classification not found');
+   if(d.action==='merge'&&(d.target===d.id||!list.some(x=>x.id===d.target)))reject(400,'Choose another existing classification');
+   list=list.filter(x=>x.id!==d.id);snap[kind]=list;
+   for(const {song} of snap.records){if(!(song[kind]||[]).includes(d.id))continue;
+    song[kind]=[...new Set(song[kind].flatMap(x=>x===d.id?(d.action==='merge'?[d.target]:[]):[x]))];
+    validateRecord(song,snap.categories,snap.tags);entries.push(entry(pathname(song.id),song));
+   }
+  }
+  entries.push(entry('content/taxonomy/'+kind+'.json',list));
+  const commit=await commitFiles(snap,entries,'LyricOS: '+d.action+' '+kind+' '+d.id,t,env,profile,true);
+  const logged=await audit(env,s.email,'taxonomy-'+d.action,kind+':'+d.id,commit);
+  return reply(200,{commit,count:entries.length-1,auditLogged:logged,status:'committed-not-deployed'});
+ }
+ async function bulkPublish(req,env,s,profile,t){
+  const {songs}=await body(req);if(!Array.isArray(songs)||!songs.length||songs.length>30)reject(400,'Choose 1–30 new songs');
+  const snap=await snapshot(t),seen=new Set(snap.records.map(x=>x.song.id)),entries=[];
+  for(const song of songs){
+   if(!song||typeof song.id!=='string'||!ID.test(song.id)||seen.has(song.id)||song.status!=='published')reject(409,'Duplicate song ID or invalid publication status');seen.add(song.id);
+   validateRecord(song,snap.categories,snap.tags);song.dateAdded=new Date().toISOString().slice(0,10);entries.push(entry(pathname(song.id),song));
+  }
+  const commit=await commitFiles(snap,entries,'LyricOS: import '+entries.length+' songs',t,env,profile);
+  const logged=await audit(env,s.email,'bulk-publish',String(entries.length),commit);
+  return reply(200,{commit,count:entries.length,auditLogged:logged,status:'committed-not-deployed'});
  }
  async function users(req,env,s,p){
   requireAdmin(s);
@@ -167,14 +252,13 @@ export function createWorker(fetcher=fetch){
     if(p==='/health'&&method==='GET')return reply(configured(env)?200:503,{status:configured(env)?'configured':'setup-required'});
     if(!configured(env))return reply(503,{error:'LyricOS administrator service is not configured'});
     if(u.origin!==env.ADMIN_ORIGIN)reject(403,'Invalid host');
-    if(method==='GET'&&['/','/editor.mjs','/style.css','/model.mjs'].includes(p)){
+    if(method==='GET'&&['/','/editor.mjs','/style.css','/admin.css','/model.mjs','/editor-utils.mjs'].includes(p)){
      const r=await env.ASSETS.fetch(new Request(new URL(p,env.ADMIN_ORIGIN),{method:'GET'}));const headers=new Headers(r.headers);for(const [k,v] of Object.entries(SECURITY))headers.set(k,v);return new Response(r.body,{status:r.status,headers});
     }
     const assertion=req.headers.get('Cf-Access-Jwt-Assertion');
     const profile=assertion?await verifyAccessToken(assertion,env,fetcher,keyCache):null;
     const s=await session(profile,env,{bootstrap:p==='/api/session'&&method==='GET'});
     if(p==='/api/session'&&method==='GET')return reply(200,{local:false,provider:'email',role:s?.role||null,login:s?.email||null,csrf:s?.csrf||null,owner:s?.owner||false});
-    if(p==='/api/categories'&&method==='GET')return reply(200,categories);
     if(!s)reject(401,'Sign in with an invited email address');
     if(method==='POST')checkMutation(req,s,env);
     if(p==='/api/logout'&&method==='POST'){
@@ -184,44 +268,39 @@ export function createWorker(fetcher=fetch){
     if(p.startsWith('/api/users'))return await users(req,env,s,p);
     if(!['GET','POST'].includes(method))reject(405,'Method not allowed');
     const t=await token(env);
+    if(p==='/api/categories'&&method==='GET')return reply(200,(await taxonomy('categories',t)).data);
+    if(p==='/api/activity'&&method==='GET'){requireAdmin(s);return reply(200,await all(env,'SELECT at,actor,action,target,commit_sha FROM audit ORDER BY id DESC LIMIT 100'))}
+    if(p==='/api/taxonomy'&&method==='POST')return await manageTaxonomy(req,env,s,profile,t);
+    if(p==='/api/classify'&&method==='POST')return await classify(req,env,s,profile,t);
+    if(p==='/api/bulk-publish'&&method==='POST')return await bulkPublish(req,env,s,profile,t);
     if(p==='/api/tags'&&method==='GET')return reply(200,(await tags(t)).data);
     if(p==='/api/songs'&&method==='GET')return reply(200,await listSongs(t));
     if(p.startsWith('/api/song/')&&method==='GET'){
      const d=await loadSong(p.slice('/api/song/'.length),t);return reply(d?200:404,d||{error:'Not found'});
     }
-    if(p==='/api/tag'&&method==='POST'){
-     let {id,uk,ro}=await body(req);
-     if(typeof id!=='string'||!ID.test(id)||typeof uk!=='string'||typeof ro!=='string'||!uk.trim()||!ro.trim()||uk.length>100||ro.length>100)reject(400,'Invalid tag');
-     const f=await tags(t),list=f.data;if(list.some(x=>x.id===id||x.uk.toLowerCase()===uk.trim().toLowerCase()||x.ro.toLowerCase()===ro.trim().toLowerCase()))reject(409,'Duplicate tag');
-     list.push({id,uk:uk.trim(),ro:ro.trim()});
-     if(!await session(profile,env))reject(403,'Access was revoked');
-     const d=await gh(contents('content/taxonomy/tags.json'),t,'PUT',{message:'LyricOS: add tag '+id,branch:BRANCH,sha:f.sha,content:b64(encoder.encode(JSON.stringify(list,null,2)+'\n'))});
-     await audit(env,s.email,'tag',id,d.commit?.sha||null);return reply(200,list);
-    }
+    // All taxonomy writes share the same revision-checked endpoint.
+    if(p==='/api/tag'&&method==='POST')reject(410,'Refresh the editor and use taxonomy management');
     if(p==='/api/publish'&&method==='POST'){
      const {song,sha}=await body(req);if(!song||typeof song!=='object'||typeof song.id!=='string'||!ID.test(song.id)||(sha!=null&&!isSHA(sha)))reject(400,'Invalid song or revision');
-     let errors;try{errors=validateSong(song,categories.map(x=>x.id));}catch{reject(400,'Malformed song')}
-     if(errors.length)reject(400,errors.join('; ').slice(0,600));
      if(!['published','unpublished'].includes(song.status))reject(400,'Drafts must stay private; download locally');
-     if(song.status==='unpublished'&&s.role!=='admin')reject(403,'Administrator required to unpublish');
-     const known=(await tags(t)).data;
-     if((song.tags||[]).some(x=>!known.some(k=>k.id===x)))reject(400,'Unknown tag');
-     const old=await loadSong(song.id,t);if((old?.sha||null)!==(sha||null))reject(409,'Revision conflict: reload song before publishing');
+     if(song.status==='unpublished')requireAdmin(s);
+     const snap=await snapshot(t);validateRecord(song,snap.categories,snap.tags);
+     const old=snap.records.find(x=>x.song.id===song.id);
+     if((old?.sha||null)!==(sha||null))reject(409,'Revision conflict: reload song before publishing');
      if(old&&old.song.slug!==song.slug)reject(400,'Existing song slug is immutable');
      if(!old&&song.status!=='published')reject(400,'Only existing songs can be unpublished');
      song.dateAdded=old?.song.dateAdded||new Date().toISOString().slice(0,10);
-     // Re-check the current session/role immediately before the irreversible repository write.
-     const active=await session(profile,env);if(!active||(song.status==='unpublished'&&active.role!=='admin'))reject(403,'Access was revoked');
-     const commit=await gh(contents(pathname(song.id)),t,'PUT',{message:'LyricOS: '+(song.status==='unpublished'?'unpublish ':'publish ')+song.id,branch:BRANCH,content:b64(encoder.encode(JSON.stringify(song,null,2)+'\n')),...(old?{sha:old.sha}:{})});
-     const logged=await audit(env,s.email,song.status==='published'?'publish':'unpublish',song.id,commit.commit.sha);
-     return reply(200,{sha:commit.content.sha,commit:commit.commit.sha,status:'committed-not-deployed',auditLogged:logged});
+     const commit=await commitFiles(snap,[entry(pathname(song.id),song)],'LyricOS: '+(song.status==='unpublished'?'unpublish ':'publish ')+song.id,t,env,profile,song.status==='unpublished');
+     const content=encoder.encode(json(song)),blob=concat(encoder.encode('blob '+content.length+'\0'),content);
+     const revision=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',blob)),v=>v.toString(16).padStart(2,'0')).join('');
+     const logged=await audit(env,s.email,song.status==='published'?'publish':'unpublish',song.id,commit);
+     return reply(200,{sha:revision,commit,status:'committed-not-deployed',auditLogged:logged});
     }
     if(p==='/api/delete'&&method==='POST'){
      requireAdmin(s);const {id,sha}=await body(req);if(typeof id!=='string'||!ID.test(id)||!isSHA(sha))reject(400,'Invalid ID or revision');
-     const old=await loadSong(id,t);if(old?.sha!==sha)reject(409,'Revision conflict');
-     const active=await session(profile,env);if(active?.role!=='admin')reject(403,'Administrator required');
-     const d=await gh(contents(pathname(id)),t,'DELETE',{branch:BRANCH,sha,message:'LyricOS: delete '+id});
-     const logged=await audit(env,s.email,'delete',id,d.commit.sha);return reply(200,{commit:d.commit.sha,auditLogged:logged});
+     const snap=await snapshot(t),old=snap.records.find(x=>x.song.id===id);if(old?.sha!==sha)reject(409,'Revision conflict');
+     const commit=await commitFiles(snap,[{path:pathname(id),mode:'100644',type:'blob',sha:null}],'LyricOS: delete '+id,t,env,profile,true);
+     const logged=await audit(env,s.email,'delete',id,commit);return reply(200,{commit,auditLogged:logged});
     }
     return reply(404,{error:'Not found'});
    }catch(e){

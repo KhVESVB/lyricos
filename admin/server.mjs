@@ -5,7 +5,7 @@ if(process.env.AUTHOR_LOCAL!=='1')throw Error('Use AUTHOR_LOCAL=1 for the downlo
 const port=Number(process.env.ADMIN_PORT||8787),origin='http://localhost:'+port;
 const categories=JSON.parse(await fs.readFile('content/taxonomy/categories.json','utf8'));
 const tags=JSON.parse(await fs.readFile('content/taxonomy/tags.json','utf8'));
-const files={'/':['admin/index.html','text/html; charset=utf-8'],'/editor.mjs':['admin/editor.mjs','text/javascript'],'/style.css':['src/style.css','text/css'],'/model.mjs':['lib/model.mjs','text/javascript']};
+const files={'/':['admin/index.html','text/html; charset=utf-8'],'/editor.mjs':['admin/editor.mjs','text/javascript'],'/editor-utils.mjs':['admin/editor-utils.mjs','text/javascript'],'/admin.css':['admin/admin.css','text/css'],'/style.css':['src/style.css','text/css'],'/model.mjs':['lib/model.mjs','text/javascript']};
 const out=(res,status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value))};
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');

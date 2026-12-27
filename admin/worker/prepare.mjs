@@ -5,10 +5,12 @@ await fs.mkdir(dest,{recursive:true});
 for(const [from,to] of Object.entries({
   'admin/index.html':'index.html',
   'admin/editor.mjs':'editor.mjs',
+  'admin/editor-utils.mjs':'editor-utils.mjs',
+  'admin/admin.css':'admin.css',
   'src/style.css':'style.css',
   'lib/model.mjs':'model.mjs'
 })) await fs.copyFile(new URL(from,root),new URL(to,dest));
-console.log('Prepared only the four public admin UI assets.');
+console.log('Prepared public admin UI assets.');
 
 // Cloudflare's repository build runs this only with an explicitly configured
 // private build variable. The generated config is ignored by Git.

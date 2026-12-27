@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {generateKeyPairSync,sign} from 'node:crypto';
+import {generateKeyPairSync,sign,createHash} from 'node:crypto';
 import fs from 'node:fs';
 import {createWorker,verifyAccessToken} from '../admin/worker/worker.mjs';
 const origin='https://admin.example.test',owner='owner@gmail.com',editor='editor@gmail.com',other='other@gmail.com',team='https://example-team.cloudflareaccess.com',aud='d'.repeat(64);
@@ -24,7 +24,8 @@ function d1(){
 }
 function harness(){
  const DB=d1(),calls=[];
- let previous={song:structuredClone(fixture),sha};
+ let previous={song:structuredClone(fixture),sha},head=sha,pending=[],cat=[{id:'fellowship',uk:'Спільність',ro:'Părtășie'}],tag=[{id:'peace',uk:'Мир',ro:'Pace'}],extra=[];
+ const blob=text=>createHash('sha1').update('blob '+Buffer.byteLength(text)+'\0').update(text).digest('hex');
  const mock=async(url,opts={})=>{
   const u=new URL(url),method=opts.method||'GET';
   if(url===team+'/cdn-cgi/access/certs')return response({keys:[jwk]});
@@ -35,8 +36,19 @@ function harness(){
    return response({token:'fake-installation-token',expires_at:new Date(Date.now()+3600000).toISOString()});
   }
   assert.equal(opts.headers.Authorization,'Bearer fake-installation-token');
-  if(u.pathname==='/graphql')return response({data:{repository:{object:{entries:[{name:fixture.id+'.json',object:{text:JSON.stringify(fixture)}}]}}}});
-  if(u.pathname.endsWith('/content/taxonomy/tags.json'))return response({encoding:'base64',sha,content:Buffer.from(JSON.stringify([{id:'peace',uk:'Мир',ro:'Pace'}])).toString('base64')});
+  if(u.pathname==='/graphql')return response({data:{repository:{object:{entries:[...(previous?[previous]:[]),...extra].map(r=>({name:r.song.id+'.json',oid:r.sha,object:{text:JSON.stringify(r.song)}}))}}}});
+  const git='/repos/KhVESVB/lyricos/git';
+  if(u.pathname===git+'/ref/heads/main')return response({object:{sha:head}});
+  if(u.pathname.startsWith(git+'/commits/')&&method==='GET')return response({tree:{sha}});
+  if(u.pathname===git+'/trees'&&method==='POST'){pending=data.tree;return response({sha:nextSHA})}
+  if(u.pathname===git+'/commits'&&method==='POST'){assert.deepEqual(data.parents,[head]);return response({sha:nextSHA})}
+  if(u.pathname===git+'/refs/heads/main'&&method==='PATCH'){
+   assert.equal(data.force,false);head=data.sha;
+   for(const e of pending){if(e.path.endsWith('/categories.json'))cat=JSON.parse(e.content);else if(e.path.endsWith('/tags.json'))tag=JSON.parse(e.content);else if(e.path==='/content/songs/'+fixture.id+'.json'||e.path==='content/songs/'+fixture.id+'.json')previous=e.sha===null?null:{song:JSON.parse(e.content),sha:blob(e.content)};else if(e.path.startsWith('content/songs/'))extra.push({song:JSON.parse(e.content),sha:blob(e.content)})}
+   return response({object:{sha:head}});
+  }
+  if(u.pathname.endsWith('/content/taxonomy/categories.json'))return response({encoding:'base64',sha,content:Buffer.from(JSON.stringify(cat)).toString('base64')});
+  if(u.pathname.endsWith('/content/taxonomy/tags.json'))return response({encoding:'base64',sha,content:Buffer.from(JSON.stringify(tag)).toString('base64')});
   if(u.pathname.endsWith('/content/songs/'+fixture.id+'.json')){
    if(method==='GET')return previous?response({encoding:'base64',sha:previous.sha,content:Buffer.from(JSON.stringify(previous.song)).toString('base64')}):response({},404);
    if(method==='PUT'){assert.equal(data.branch,'main');assert.equal(data.sha,previous.sha);previous={song:JSON.parse(Buffer.from(data.content,'base64').toString()),sha:nextSHA};assert.equal(previous.song.id,fixture.id);return response({content:{sha:nextSHA},commit:{sha:nextSHA}})}
@@ -105,9 +117,30 @@ test('editor publishing commits only valid song revision to scoped repository; n
  assert.equal((await p('/api/publish',{song:{...fixture,id:'../outside'},sha})).status,400);
  assert.equal((await p('/api/publish',{song:{...fixture,status:'published'},sha:'c'.repeat(40)})).status,409);
  assert.equal((await p('/api/publish',{song:{...fixture,slug:'different',status:'published'},sha})).status,400);
- const r=await p('/api/publish',{song:{...fixture,status:'published'},sha});assert.equal(r.status,200);assert.equal((await r.json()).status,'committed-not-deployed');
- const write=h.calls.find(x=>x.method==='PUT');assert.equal(write.path,'/repos/KhVESVB/lyricos/contents/content/songs/'+fixture.id+'.json');assert(!write.data.message.includes(editor));
+ const r=await p('/api/publish',{song:{...fixture,status:'published'},sha});assert.equal(r.status,200);const result=await r.json();assert.equal(result.status,'committed-not-deployed');
+ const write=h.calls.find(x=>x.path.endsWith('/git/trees'));assert.equal(write.data.tree[0].path,'content/songs/'+fixture.id+'.json');assert(!JSON.stringify(write.data).includes(editor));
  assert.equal((await p('/api/publish',{song:{...fixture,status:'published'},sha})).status,409);
- const del=await h.request('/api/delete',{method:'POST',cookie:a.cookie,csrf:a.csrf,data:{id:fixture.id,sha:nextSHA}});assert.equal(del.status,200);
+ const del=await h.request('/api/delete',{method:'POST',cookie:a.cookie,csrf:a.csrf,data:{id:fixture.id,sha:result.sha}});assert.equal(del.status,200);
  assert(h.DB.db.prepare("SELECT count(*) AS n FROM audit WHERE action='publish'").get().n===1);
+});
+
+test('bulk and taxonomy writes use atomic non-force commits with server-side role checks',async()=>{
+ const h=harness(),a=await h.login(owner,'owner-sub'),p=(path,data)=>h.request(path,{method:'POST',cookie:a.cookie,csrf:a.csrf,data});
+ await p('/api/users',{action:'invite',email:editor,role:'editor'});const e=await h.login(editor,'editor-sub'),ep=(path,data)=>h.request(path,{method:'POST',cookie:e.cookie,csrf:e.csrf,data});
+ const create={kind:'tags',action:'create',id:'new-tag',uk:'Нова',ro:'Nou'};
+ assert.equal((await ep('/api/taxonomy',create)).status,403);
+ assert.equal((await h.request('/api/activity',{cookie:e.cookie})).status,403);
+ assert.equal((await p('/api/taxonomy',create)).status,200);
+ assert.equal((await ep('/api/classify',{kind:'tags',action:'add',id:'new-tag',items:[{id:fixture.id,sha:'c'.repeat(40)}]})).status,409);
+ assert.equal((await ep('/api/classify',{kind:'tags',action:'add',id:'new-tag',items:[{id:fixture.id,sha}]})).status,200);
+ assert.equal((await p('/api/taxonomy',{kind:'tags',action:'merge',id:'new-tag',target:'peace'})).status,200);
+ const lastTree=h.calls.filter(c=>c.path.endsWith('/git/trees')).at(-1).data.tree;
+ assert.equal(lastTree.length,2);
+ assert.deepEqual(JSON.parse(lastTree.find(x=>x.path.includes('/songs/')).content).tags,['peace']);
+ assert.equal((await ep('/api/bulk-publish',{songs:[fixture]})).status,409);
+ const news={...fixture,id:'new-song',slug:'new-song',tags:[]};
+ assert.equal((await ep('/api/bulk-publish',{songs:[news]})).status,200);
+ const activity=await h.request('/api/activity',{cookie:a.cookie});assert.equal(activity.status,200);
+ assert((await activity.json()).some(x=>x.action==='bulk-publish'));
+ assert(h.calls.filter(c=>c.method==='PATCH').every(c=>c.data.force===false));
 });

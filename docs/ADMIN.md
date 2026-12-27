@@ -17,14 +17,40 @@ been added to `content/church.json`. No secret or invitation is stored in public
   require these two allowlist steps; no broad Access-management API credential is needed.
 - Administrators may manage invitations, change roles, revoke access, publish, unpublish and delete.
   The primary administrator cannot be demoted or removed via the panel.
-- Editors may add, edit and directly publish songs and create thematic tags. They cannot
-  manage users, unpublish or delete. Both roles can use the existing multilingual
+- Editors may add, edit, import, classify and directly publish songs. They cannot
+  manage taxonomy definitions, access activity history, manage users, unpublish or delete. Both roles can use the existing multilingual
   song editor, preview, validation, download and chord-chart fields.
 - Revision SHA checks prevent silent overwrites of newer repository versions.
   Publish actions commit to the current public repository; GitHub Actions deploys afterwards.
   A committed change is not yet a deployed change. Unpublishing/deleting does not
   erase previous public GitHub history.
 - Keep rights-unverified songs and private drafts local. Publication is public.
+
+## Dashboard and editing workflow
+
+The new dashboard is bilingual (UA/RO) and supports system/light/dark themes.
+Search/filter the song table, select records to add or remove a category or tag,
+or open a song in the tabbed editor. The chord preview does not generate chords;
+visual insertion places a user-entered chord at the selected lyric position, and
+ChordPro mode allows direct editing. Drafts are automatically saved per account
+in the current browser tab's session storage (local storage for the local-only
+editor); export JSON for durable backup. Closing the tab or signing out can
+remove those drafts. Publication remains explicit.
+
+Import accepts TXT, common ChordPro files (standard section/title/key/tempo
+directives) and existing LyricOS JSON. Review each record, edit or remove
+invalid ones, then publish a batch of at most 30 new songs; duplicate IDs are
+rejected. Large batches may exceed the 512 KB request limit; split them. No
+automatic replacement of existing records occurs.
+
+Administrators can create/rename/delete/merge bilingual taxonomy entries;
+deletions and merges rewrite affected song references atomically in one Git
+commit. The song index exposes revision SHAs and only summary metadata. The
+Worker snapshots the branch, validates against its live taxonomy, builds a
+single tree/commit, checks membership again, and moves the branch using a
+non-forcing fast-forward update, rejecting concurrent branch changes. All
+writes and role restrictions are enforced server-side. Activity history is
+private and administrator-only. GitHub Pages deployment is asynchronous.
 
 ## Step 1 — free Cloudflare account and D1
 
@@ -55,7 +81,7 @@ npx wrangler deploy --config wrangler.jsonc
 
 Record the exact HTTPS workers.dev address. The service returns setup-required until
 the required secrets are configured. Do not link it from the public site yet.
-Do not enable preview URLs. The only asset directory is the generated four-file
+Do not enable preview URLs. The only asset directory is the generated UI-only
 `public/` directory; do not substitute the entire repository or build directory.
 
 ### Alternative: deploy using Cloudflare's GitHub integration
