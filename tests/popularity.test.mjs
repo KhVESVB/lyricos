@@ -43,3 +43,9 @@ test('public Worker accepts only published song IDs, increments atomically, reje
  assert.deepEqual(db.prepare('PRAGMA table_info(song_opens)').all().map(x=>x.name),['song_id','opens']);
  limited=true;assert.equal((await open('beta')).status,429);
 });
+
+test('homepage ranking defaults to ten songs ordered by opening counts',()=>{
+ const library=Array.from({length:12},(_,i)=>({id:'song-'+i,dateAdded:'2026-12-01'}));
+ const counts=library.map((s,i)=>({id:s.id,opens:i+1}));
+ assert.deepEqual(rankedSongs(library,counts).map(s=>s.id),library.slice(2).reverse().map(s=>s.id));
+});

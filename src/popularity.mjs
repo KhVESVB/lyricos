@@ -10,7 +10,7 @@ export function cleanCounts(rows,songs){
  const allowed=new Set(songs.map(s=>s.id)),seen=new Set();
  return rows.filter(r=>r&&allowed.has(r.id)&&Number.isSafeInteger(r.opens)&&r.opens>0&&!seen.has(r.id)&&seen.add(r.id)).map(r=>({id:r.id,opens:r.opens}));
 }
-export function rankedSongs(songs,rows,limit=6){
+export function rankedSongs(songs,rows,limit=10){
  const counts=new Map(cleanCounts(rows,songs).map(x=>[x.id,x.opens]));
  return [...songs].sort((a,b)=>(counts.get(b.id)||0)-(counts.get(a.id)||0)||String(b.dateAdded||'').localeCompare(String(a.dateAdded||''))||a.id.localeCompare(b.id)).slice(0,limit);
 }
