@@ -245,3 +245,14 @@ test('administrator and moderator share the queue; first successful approval cla
  assert.equal((await p(m,'/api/workspace/review/decision',{id,action:'approve'})).status,409);
  assert.equal((await p(a,'/api/workspace/review/decision',{id,action:'return',feedback:'Late feedback'})).status,409);
 });
+test('public registered users are managed only by staff managers; editor cannot view contacts or approve',async()=>{
+ const h=harness(),a=await h.login(owner,'owner-sub');
+ const post=(path,data)=>h.request(path,{method:'POST',cookie:a.cookie,csrf:a.csrf,data});
+ await post('/api/users',{action:'invite',email:editor,role:'editor'});
+ const e=await h.login(editor,'editor-sub');
+ h.env.ACCOUNTS=d1();
+ assert.equal((await h.request('/api/registered-users',{cookie:e.cookie})).status,403);
+ assert.equal((await h.request('/api/registered-users',{method:'POST',cookie:e.cookie,csrf:e.csrf,data:{id:'sample',action:'approve'}})).status,403);
+ assert.equal((await h.request('/api/registered-users',{cookie:a.cookie})).status,200);
+ assert.equal((await h.request('/api/registered-users',{method:'POST',cookie:a.cookie,csrf:'invalid',data:{id:'sample',action:'approve'}})).status,403);
+});

@@ -177,3 +177,12 @@ body[data-interface=desktop] .dashboard-grid{grid-template-rows:max-content 1fr}
 .sidebar-footer a{display:flex;align-items:center;gap:10px;font-weight:520;color:var(--muted);text-decoration:none}
 .sidebar-footer a:hover{color:var(--accent)}
 .sidebar-footer small{display:block}
+.account-gate p{margin:.6rem 0;color:var(--muted)}
+.account-gate h2{font-size:1.1rem}
+.account-gate .toolbar{flex-wrap:wrap;gap:.5rem}
+.account-gate:not(.panel){padding:1rem}
+.account-link{white-space:nowrap;font-size:.88rem}
+.locked-count{border:0;background:transparent;min-width:2rem;padding:.35rem}
+#account-form label{display:grid;gap:.35rem;max-width:34rem}
+#account-form label:has(input[type=checkbox]){display:flex;align-items:start;max-width:none}
+body[data-interface=mobile] .account-link{font-size:.75rem;padding:.35rem .5rem}

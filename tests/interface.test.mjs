@@ -43,7 +43,7 @@ test('public interfaces share data, preserve old preferences, expose search, his
    assert.equal(body.dataset.interface,c.mode);
    assert.equal(body.dataset.visual,c.prefs.visualStyle==='modern'?'modern':'classic');
    for(const part of c.expect)assert.ok(root.innerHTML.includes(part),part);
-   if(c.path.startsWith('songs/')&&c.path!=='songs/')assert.equal(JSON.parse(stored).recentSongs[0],data.songs[0].id);
+   if(c.path.startsWith('songs/')&&c.path!=='songs/')assert.equal(JSON.parse(stored).recentSongs,undefined);
    if(c.path==='settings/'){
     handlers.change({target:{id:'interface-mode',value:'desktop'}});
     assert.equal(body.dataset.interface,'desktop');

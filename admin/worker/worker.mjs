@@ -1,3 +1,4 @@
+import {managerList,managerAction,AccountError} from '../../accounts/store.mjs';
 // LyricOS online administration. Cloudflare Worker + D1. No credentials in source.
 import {validateSong,ID} from '../../lib/model.mjs';
 const REPO='KhVESVB/lyricos', BRANCH='main';
@@ -404,6 +405,13 @@ export function createWorker(fetcher=fetch){
       await audit(env,s.email,'logout','access');
       return reply(200,{ok:true});
     }
+    if(p==='/api/registered-users'){
+     requireManager(s);
+     if(!env.ACCOUNTS)reject(503,'Registered user database not configured');
+     if(method==='GET')return reply(200,{users:await managerList(env.ACCOUNTS)});
+     if(method==='POST'){const d=await body(req);await managerAction(env.ACCOUNTS,d.id,d.action,s.email);await audit(env,s.email,'registered-user-'+d.action,d.id);return reply(200,{ok:true})}
+     reject(405,'Method not allowed');
+    }
     if(p.startsWith('/api/users'))return await users(req,env,s,profile,p);
     if(p.startsWith('/api/workspace/'))return await workspace(req,env,s,profile,p);
     if(!['GET','POST'].includes(method))reject(405,'Method not allowed');
@@ -431,7 +439,7 @@ export function createWorker(fetcher=fetch){
     }
     return reply(404,{error:'Not found'});
    }catch(e){
-    if(e instanceof HttpError)return reply(e.status,{error:e.message});
+    if(e instanceof HttpError||e instanceof AccountError)return reply(e.status,{error:e.message});
     console.error('LyricOS request failed',e?.name||'Error');return reply(500,{error:'Unexpected service error'});
    }
   }

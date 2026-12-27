@@ -1,13 +1,13 @@
 # Global song popularity
 
 The public landing page ranks published songs by total recorded opens, descending.
-A tie falls back to newest addition and then stable song ID. The homepage shows six
+A tie falls back to newest addition and then stable song ID. The homepage shows ten
 songs; the full song directory keeps its existing search and alphabetical ordering.
 Until there are counts, recently added songs are the fallback. Offline visitors see
 the last aggregate ranking this browser downloaded or the recent-song fallback.
 
 A separate public Cloudflare Worker and separate D1 database store only song IDs
-and cumulative opens. Never bind the admin database, add GitHub credentials, or
+and cumulative opens. The registered-user upgrade adds a separate ACCOUNTS database binding; it never binds the admin database. Never add GitHub credentials or
 change the private admin application's Access policy. No login, cookies, emails,
 visitor identifiers, or raw IP addresses are stored by the counter. A transient
 Cloudflare rate limiter uses the request IP; this is an approximate usage ranking,
@@ -41,7 +41,7 @@ activation; historical openings cannot be reconstructed.
    must report `{"status":"configured","publishedSongs":...}`. Open the public
    songbook, click a published song, wait briefly and reload the homepage.
    Verify the aggregate through `/v1/popular`, which exposes song IDs and counts
-   only. No Admin or GitHub permissions are used.
+   only for authenticated approved users; unauthenticated users receive ranked IDs without numbers. See REGISTERED_USERS.md. No Admin or GitHub permissions are used.
 
 Free quotas are account-wide. Do not upgrade to a paid plan; if a quota is
 exhausted, the counter fails gracefully and the hymnbook continues to work.

@@ -14,13 +14,13 @@ test('global ranking uses actual opens, deterministic recent tie-break, no unpub
 test('clients share fetched ranking, cache offline copy, count one real opening per song per five minutes',async()=>{
  let time=10_000,calls=[],offline=false;const db=storage(),fetcher=async(url,options)=>{calls.push([url,options]);if(offline)throw Error('Offline');return new Response(JSON.stringify(url.endsWith('/popular')?{counts:[{id:'alpha',opens:7}]}:{ok:true}))};
  const make=()=>createPopularity(songs,{storage:db,fetcher,now:()=>time});
- const c=make();assert.deepEqual(await c.load(),[{id:'alpha',opens:7}]);assert.deepEqual(make().cached(),[{id:'alpha',opens:7}]);
+ const c=make();assert.deepEqual(await c.load(),{ranking:['alpha'],counts:null});assert.deepEqual(make().cached(),['alpha']);
  assert.equal(await c.record('alpha'),true);assert.equal(await make().record('alpha'),false);
  assert.equal(await c.record('beta'),true);assert.equal(await c.record('unknown'),false);
  time+=5*60*1000;assert.equal(await make().record('alpha'),true);
  assert.equal(calls.filter(([url])=>url===POPULARITY_API+'/v1/open').length,3);
  assert(calls.every(([,opts])=>opts.credentials==='omit'&&opts.referrerPolicy==='no-referrer'));
- offline=true;await assert.rejects(c.load());assert.deepEqual(c.cached(),[{id:'alpha',opens:7}]);
+ offline=true;await assert.rejects(c.load());assert.deepEqual(c.cached(),['alpha']);
  assert.equal(await c.record('gamma'),false);offline=false;assert.equal(await c.record('gamma'),true);
 });
 test('public Worker accepts only published song IDs, increments atomically, rejects wrong origin, limits requests, exposes only aggregate counts',async()=>{
@@ -39,7 +39,7 @@ test('public Worker accepts only published song IDs, increments atomically, reje
  const results=await Promise.all(Array.from({length:12},()=>open('alpha')));assert(results.every(r=>r.status===200));
  assert.equal((await open('beta')).status,200);
  const r=await req('/v1/popular',{headers:{Origin:POPULARITY_ORIGIN}});assert.equal(r.headers.get('Access-Control-Allow-Origin'),POPULARITY_ORIGIN);
- assert.deepEqual(await r.json(),{counts:[{id:'alpha',opens:12},{id:'beta',opens:1}]});
+ assert.deepEqual(await r.json(),{ranking:['alpha','beta']});
  assert.deepEqual(db.prepare('PRAGMA table_info(song_opens)').all().map(x=>x.name),['song_id','opens']);
  limited=true;assert.equal((await open('beta')).status,429);
 });

@@ -1,3 +1,5 @@
+import {accountAPI} from '../accounts/api.mjs';
+import {ensure as ensureAccounts,session as accountSession} from '../accounts/store.mjs';
 const ORIGIN='https://khvesvb.github.io';
 const ID=/^[a-z0-9][a-z0-9-]{0,127}$/;
 const headers={'Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','Access-Control-Allow-Origin':ORIGIN,'Vary':'Origin'};
@@ -24,11 +26,12 @@ export function createPopularityWorker(songIds){
  return {async fetch(req,env){
   const {pathname}=new URL(req.url),origin=req.headers.get('Origin'),method=req.method;
   if(origin&&origin!==ORIGIN)return reply(403,{error:'Origin not allowed'});
+  if(pathname.startsWith('/v1/account/'))return accountAPI(req,env,allowed);
   if(!['/health','/v1/popular','/v1/open'].includes(pathname))return reply(404,{error:'Not found'});
   if(method==='OPTIONS'){
    const allowedMethod=pathname==='/v1/open'?'POST':'GET';
    if(origin!==ORIGIN||req.headers.get('Access-Control-Request-Method')!==allowedMethod)return reply(403,{error:'Origin or method not allowed'});
-   return reply(204,null,{'Access-Control-Allow-Methods':allowedMethod,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'});
+   return reply(204,null,{'Access-Control-Allow-Methods':allowedMethod,'Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Max-Age':'600'});
   }
   if((pathname==='/v1/open'&&method!=='POST')||(pathname!=='/v1/open'&&method!=='GET'))return methodError();
   if(pathname==='/v1/open'&&origin!==ORIGIN)return reply(403,{error:'Origin required'});
@@ -51,7 +54,9 @@ export function createPopularityWorker(songIds){
    }
    const rows=(await env.COUNTS.prepare('SELECT song_id AS id, opens FROM song_opens').all()).results;
    const counts=rows.filter(x=>allowed.has(x.id)&&Number.isSafeInteger(x.opens)&&x.opens>0).sort((a,b)=>b.opens-a.opens||a.id.localeCompare(b.id));
-   return reply(200,{counts},{'Cache-Control':'public, max-age=60'});
+   let authenticated=false;
+   if(req.headers.has('Authorization')&&env.ACCOUNTS){try{await ensureAccounts(env.ACCOUNTS);await accountSession(env.ACCOUNTS,req,{active:true});authenticated=true}catch{}}
+   return reply(200,{ranking:counts.map(r=>r.id),...(authenticated?{counts}:{})});
   }catch{return reply(503,{error:'Popularity temporarily unavailable'})}
  }};
 }

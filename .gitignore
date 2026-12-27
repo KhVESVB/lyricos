@@ -17,3 +17,6 @@ popularity/wrangler.jsonc
 popularity/published-ids.json
 popularity/.wrangler/
 popularity/.dev.vars*
+accounts/wrangler.jsonc
+accounts/.wrangler/
+accounts/.dev.vars*

@@ -1,0 +1,90 @@
+# Registered public users — staging and deployment
+
+Public users are **not** staff members. The public songbook remains anonymous for
+song browsing, search, projection of individual songs, and top-ten rankings.
+Favorites, collections, personal reading history and exact aggregate opening
+counts require approved account status. The public popularity endpoint delivers
+only ordered song IDs to visitors; a valid active-account bearer token is
+required for counts. Existing approximate five-minute opening deduplication is
+unchanged. No published song content or staff role changes are needed.
+
+## Important before activating
+
+Cloudflare Access's free plan has an account-wide 50-user limit; staff count
+toward it, and email-verified users awaiting approval may also consume seats.
+Confirm that this fits your community before activating the registration flow.
+Do not enable paid billing automatically. If more users are expected, use a
+public-user authentication provider intended for larger consumer populations
+instead of an open Access application. The existing staff app must stay private.
+
+## Cloudflare configuration
+
+1. Create a new D1 database, **lyricos-accounts**. Copy its UUID.
+   Do not reuse the administrator or popularity database. The account tables
+   initialize automatically. Contacts and personal collections are not written
+   to GitHub or the aggregate count database.
+2. Create a new Worker **lyricos-login** on the existing account (the expected
+   URL is `https://lyricos-login.scet-35c.workers.dev`). Connect to the repository.
+   Set repository root path, build command `node accounts/prepare.mjs`,
+   deploy command `npx wrangler deploy --config accounts/wrangler.jsonc`.
+   Set build variable `ACCOUNTS_DATABASE_ID` to the new D1 UUID.
+   Disable previews. Do not activate the public flow until the Worker is
+   configured and the staff and public Workers share the new accounts binding.
+3. Create a separate Cloudflare Access self-hosted application called
+   **LyricOS User Login**, destination Worker `lyricos-login`, production
+   and previews. Select the One-time PIN identity provider only. Allow
+   **Include → Login Methods → One-time PIN** (all verified emails), NOT
+   a Bypass policy. This allows email verification only, never access to
+   staff APIs or approval of a user account. Never change the existing
+   LyricOS Admin Access application or its invite-only policy.
+   Set runtime secrets `ACCESS_AUD` (new application's AUD tag) and
+   `ACCESS_TEAM_DOMAIN` (existing https://…cloudflareaccess.com team URL).
+   The callback validates signed Access JWTs for this exact audience,
+   and uses a two-minute single-use proof-of-possession code with a
+   browser-held verifier to return to the public application.
+4. In the existing **lyricos-popularity** Worker Builds variables add
+   `ACCOUNTS_DATABASE_ID` (same new UUID). Keep all existing build settings
+   and COUNT database binding. Do NOT enable Access on this public API.
+5. In the **lyricos-admin** Worker Builds variables add
+   `ACCOUNTS_DATABASE_ID` (same new UUID). Keep all existing runtime
+   secrets, staff policy, and DB binding intact. The two existing build
+   preparation scripts will add the optional ACCOUNTS binding; no SQL
+   changes are necessary in the staff DB.
+6. Merge the staged feature branch into main when the setup is ready; ensure
+   the three Worker builds and GitHub Pages build deploy successfully. Verify
+   /v1/account/health from the public origin, then register a test account,
+   approve it via Admin → Користувачі, test a second device, suspend it,
+   and confirm the endpoint stops supplying counts. Verify the existing
+   staff login and anonymous navigation independently.
+   Never use actual private key material in source or public build logs.
+
+## Behavior and limits
+
+* Passwordless email verification, first/last name and mandatory unverified
+  phone; a clear consent prompt explains the use of personal data.
+* Pending accounts cannot access private features. Admin or moderator
+  can approve, reject, suspend, reactivate, and delete ordinary users.
+  The first approval/rejection wins atomically. Editors cannot read
+  contact details or change user accounts. Staff roles remain in Команда.
+* Registered users can update contact details, change email only with a new
+  verified email, export their personal library, and request deletion.
+  Email changes revoke other device sessions. Cloudflare's logout flow used
+  for fresh email OTP may also log out an existing staff Access session.
+* Offline edits use a device-local pending operation queue; different
+  favorites/collections merge on reconnect. Concurrent edits to the same
+  collection are last-synchronized-wins. Active sessions last 30 days;
+  private offline cache is allowed for up to seven days after last validation
+  and no longer than the session. Offline devices cannot detect remote
+  suspension immediately. Signing out clears the account data on the device.
+  Account changes and sync require an internet connection; personal content
+  remains accessible offline for previously verified active users only.
+* Existing locally saved favorites and collections are retained as a
+  one-time optional import on that device after approval.
+* Guest rankings use ordered IDs; no numeric counts are downloaded to
+  unauthenticated users. Previously fetched counts cannot be retroactively
+  removed from already downloaded older versions; the new front end clears
+  the legacy cache.
+* Phone is shown only on the account profile and manager contact directory.
+  The user directory is limited to 1,000 most recent accounts (pending first).
+* Real email delivery, Access logout redirect, actual D1 and mobile/PWA
+  sync need verification after staging infrastructure is configured.
