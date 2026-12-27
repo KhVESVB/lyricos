@@ -166,3 +166,14 @@ body[data-interface=mobile] .operator label select,body[data-interface=mobile] .
  body[data-interface=mobile] .mobile-nav{max-width:640px;margin:0 auto;border-radius:12px 12px 0 0;border-left:1px solid var(--line);border-right:1px solid var(--line)}
 }
 @media(prefers-color-scheme:dark){body[data-theme=system] button.primary{color:#122034}body[data-visual=modern][data-theme=system] .home-hero button.primary{color:#fff}}
+
+/* Align the three dashboard sections without tall gaps between personal cards. */
+body[data-interface=desktop] .dashboard-grid{grid-template-rows:max-content 1fr}
+@media(min-width:1300px){
+ body[data-interface=desktop] .dashboard-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"popular recent favourites";grid-template-rows:auto}
+}
+@media(max-width:800px){body[data-interface=desktop] .dashboard-grid{grid-template-rows:repeat(3,auto)}}
+.sidebar-footer{display:grid;gap:10px}
+.sidebar-footer a{display:flex;align-items:center;gap:10px;font-weight:520;color:var(--muted);text-decoration:none}
+.sidebar-footer a:hover{color:var(--accent)}
+.sidebar-footer small{display:block}
