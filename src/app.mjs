@@ -1,5 +1,6 @@
 import {searchSongs,normalize,transposeChord,pitch,chordParts,stripChords} from './model.mjs';
 import {createPopularity,rankedSongs,POPULARITY_ORIGIN} from './popularity.mjs';
+import {startOfflineUpdates,readWorkerStatus} from './offline-update.mjs';
 const base=document.querySelector('meta[name=lyricos-base]').content;
 const root=document.querySelector('#app');const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const A=(p='')=>base+p.replace(/^\//,'');const json=await fetch(A('data.json')).then(r=>{if(!r.ok)throw Error('Library unavailable');return r.json()}).catch(()=>null);
@@ -21,7 +22,7 @@ const songUrl=(s,l)=>A('songs/'+s.id+'/'+s.slug+'/'+(l?'?lang='+l:''));
 const getSong=id=>songs.find(s=>s.id===id),uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const route=()=>decodeURIComponent(location.pathname.slice(base.length)).replace(/(?:index\.html)?\/$/,'').replace(/^\//,'').replace(/index\.html$/,'');
 const params=()=>new URLSearchParams(location.search);
-let filter='',query=params().get('q')||'',selectedCollection=params().get('collection')||'',reading={},scrollTimer,beatTimer,wake,registration,offlineStatus='…',showMore=false;
+let filter='',query=params().get('q')||'',selectedCollection=params().get('collection')||'',reading={},scrollTimer,beatTimer,wake,offlineUpdater,offlineStatus='…',showMore=false;
 function toast(msg){document.querySelector('.toast')?.remove();let d=document.createElement('div');d.className='toast';d.textContent=msg;document.body.append(d);setTimeout(()=>d.remove(),2700)}
 function nav(k){return A(k==='home'?'':k+'/')}
 function btn(action,label,extra='',cl=''){return '<button class="'+cl+'" data-action="'+action+'" '+extra+'>'+label+'</button>'}
@@ -72,7 +73,11 @@ function changeQuery(q){query=q;const result=document.querySelector('#results');
 function addEntry(c,s){c.entries.push({id:uid(),songId:s.id,lang:preferred(s),shift:prefs.keys[s.id]||0});save()}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast(text('Скопійовано','Copiat'))}catch{prompt(text('Скопіюйте текст','Copiază textul'),t)}}
 function refreshOp(){slides=projectorSlides();operator.index=Math.max(0,Math.min(operator.index,slides.length-1));opSend();render()}
-async function checkOffline(){offlineStatus=!navigator.onLine?text('Офлайн','Offline'):text('Перевірка…','Se verifică…');if(navigator.serviceWorker?.controller){let m=new MessageChannel();await new Promise(resolve=>{let timer=setTimeout(resolve,1200);m.port1.onmessage=e=>{offlineStatus=e.data.ready?text('Повна бібліотека готова','Biblioteca completă este gata')+' · '+e.data.version:offlineStatus;clearTimeout(timer);resolve()};navigator.serviceWorker.controller.postMessage('STATUS',[m.port2])})}else offlineStatus=text('Завантаження бібліотеки…','Se descarcă biblioteca…');const el=document.querySelector('#offline-status');if(el)el.textContent=offlineStatus}
+function setOfflineStatus(info){
+ offlineStatus=info?.ready?text('Повна бібліотека готова','Biblioteca completă este gata')+' · '+info.version:!navigator.onLine?text('Офлайн','Offline'):navigator.serviceWorker?.controller?text('Перевірка…','Se verifică…'):text('Завантаження бібліотеки…','Se descarcă biblioteca…');
+ const el=document.querySelector('#offline-status');if(el)el.textContent=offlineStatus;
+}
+async function checkOffline(){setOfflineStatus(await readWorkerStatus(navigator.serviceWorker?.controller))}
 document.addEventListener('click',async e=>{let b=e.target.closest('[data-action]');if(!b)return;let a=b.dataset.action,id=b.dataset.id,s=sNow(),c=cNow();
 switch(a){
 case 'theme':prefs.theme=prefs.theme==='dark'?'light':'dark';rerender();break;
@@ -104,7 +109,11 @@ case 'entry-move':{let i=Number(b.dataset.index),j=i+Number(b.dataset.delta);if(
 case 'launch-collection':location.href=A('presentation/?collection='+c.id);break;
 case 'projection':location.href=A('presentation/?song='+s.id+'&lang='+reading.lang);break;
 case 'offline-check':checkOffline();break;
-case 'update':if(registration){await registration.update();if(registration.waiting){registration.waiting.postMessage('SKIP_WAITING');navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true})}else toast(text('Оновлення перевірено','Actualizare verificată'))}break;
+case 'update':{
+ const result=await offlineUpdater?.checkNow();
+ toast(result==='updating'?text('Бібліотека оновлюється…','Biblioteca se actualizează…'):result==='current'?text('Оновлення перевірено','Actualizare verificată'):text('Не вдалося перевірити оновлення','Actualizarea nu a putut fi verificată'));
+ break;
+}
 case 'projector-open':if(!channel){channel=new BroadcastChannel('lyricos-projector-'+operator.session);channel.onmessage=e=>{let d=e.data;if(d.type==='HELLO'){operator.connected=true;opSend();render()}else if(d.type==='ACK'){operator.acked=d.seq;operator.connected=true;render()}else if(d.type==='HEARTBEAT'){operator.connected=true}else if(d.type==='CLOSE'){operator.connected=false;render()}}}projectorWindow=window.open(A('projector/?session='+operator.session),'lyricos-projector','popup,width=1000,height=600');if(!projectorWindow)toast(text('Дозвольте спливаючі вікна','Permite ferestrele pop-up'));else{clearInterval(projectorTimer);projectorTimer=setInterval(()=>{if(projectorWindow.closed){operator.connected=false;clearInterval(projectorTimer);render()}},1500)}break;
 case 'op-slide':operator.index=Number(b.dataset.index);operator.blank=false;refreshOp();break;
 case 'op-prev':operator.index--;refreshOp();break;
@@ -116,7 +125,19 @@ case 'op-order-apply':operator.order=document.querySelector('#op-order').value;o
 document.addEventListener('input',e=>{const el=e.target;if(el.id==='list-search'){query=el.value;document.querySelector('#results').innerHTML=songResults()}if(el.id==='global-search'&&route()==='songs'){query=el.value;document.querySelector('#list-search').value=query;document.querySelector('#results').innerHTML=songResults()}if(el.id==='op-search'){let sel=document.querySelector('#op-song');sel.innerHTML=searchSongs(songs,el.value,categories,tags).map(r=>option(r.song.id,title(r.song),operator.songId)).join('')}});
 document.addEventListener('change',e=>{let x=e.target,v=x.value,id=x.id;if(id==='ui-lang'||id==='ui-setting')prefs.ui=v;else if(id==='pref-lang')prefs.lang=v;else if(id==='appearance')prefs.theme=v;else if(id==='pref-font')prefs.font=Number(v);else if(id==='language-filter')filter=v;else if(id==='second')reading.second=v;else if(id==='layout')prefs.layout=v;else if(id==='scroll-speed')reading.speed=Number(v);else if(id==='capo')reading.capo=Number(v);else if(id==='notation')prefs.notation=v;else if(id==='accidental')prefs.flat=v==='flat';else if(id==='bpm')reading.bpm=Math.max(30,Math.min(250,Number(v)||76));else if(x.dataset.entryLang){let entry=cNow().entries.find(y=>y.id===x.dataset.entryLang);entry.lang=v;delete entry.order}else if(x.dataset.entryKey){cNow().entries.find(y=>y.id===x.dataset.entryKey).shift=Number(v)}else if(x.dataset.entryOrder){let entry=cNow().entries.find(y=>y.id===x.dataset.entryOrder),t=getSong(entry.songId)?.translations[entry.lang],order=v.split(',').map(x=>x.trim()).filter(Boolean);if(order.length&&order.every(id=>t.sections.some(s=>s.id===id)))entry.order=order;else toast(text('Невідомий ID секції','ID de secțiune necunoscut'))}else if(id.startsWith('op-')){let k=id.slice(3);if(k==='song'){operator.songId=v;operator.collectionId='';operator.lang=preferred(getSong(v));operator.order='';operator.index=0}else if(k==='collection'){operator.collectionId=v;operator.index=0}else if(k==='lang'){operator.lang=v;operator.order='';operator.index=0}else if(k==='lines'||k==='size'){operator[k]=Math.max(k==='lines'?1:20,Math.min(k==='lines'?12:120,Number(v)||4))}else if(['title','labels','copyright'].includes(k))operator[k]=x.checked;else if(['second','weight','align','fg','bg'].includes(k))operator[k]=v;else return;refreshOp();return}else return;rerender()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&reading.full){reading.full=false;render()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.querySelector('#global-search')?.focus()}if(e.key==='Enter'&&['home-search','global-search'].includes(e.target.id)){location.href=A('songs/?q='+encodeURIComponent(e.target.value))}if(route()==='presentation'&&!['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();operator.index+=e.key==='ArrowRight'?1:-1;refreshOp()}else if(e.key.toLowerCase()==='b'){operator.blank=!operator.blank;refreshOp()}}});
-if('serviceWorker' in navigator&&route()!=='projector'){navigator.serviceWorker.register(A('sw.js')).then(r=>{registration=r;r.update().catch(()=>{});navigator.serviceWorker.ready.then(checkOffline);navigator.serviceWorker.addEventListener('controllerchange',checkOffline)}).catch(()=>{offlineStatus=text('Офлайн недоступний','Offline indisponibil')})}
+if('serviceWorker' in navigator&&route()!=='projector'){
+ const opened=Date.now();
+ let interacted=false,session;
+ try{session=sessionStorage}catch{}
+ for(const event of ['pointerdown','keydown','input','touchstart'])document.addEventListener(event,()=>{interacted=true},{once:true,capture:true});
+ const safeRoutes=new Set(['','home','songs','categories','authors','themes','scripture','favourites','settings','about']);
+ offlineUpdater=startOfflineUpdates({
+  serviceWorker:navigator.serviceWorker,scriptURL:A('sw.js'),pageVersion:version,storage:session,
+  canAutoReload:()=>!interacted&&Date.now()-opened<60000&&document.visibilityState!=='hidden'&&safeRoutes.has(route()),
+  reload:()=>location.reload(),report:setOfflineStatus,
+  unavailable:()=>{offlineStatus=text('Офлайн недоступний','Offline indisponibil');const el=document.querySelector('#offline-status');if(el)el.textContent=offlineStatus}
+ });
+}
 render();
 // Only the real public site reports opening events. Rerenders and language changes do not count.
 if(livePopularity){
