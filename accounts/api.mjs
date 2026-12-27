@@ -1,4 +1,4 @@
-import {ORIGIN,AccountError,fail,ensure,consumeTicket,exchange,session,profile,publicState,contact,run,get,now,sync} from './store.mjs';
+import {ORIGIN,AccountError,fail,ensure,consumeTicket,exchange,session,profile,publicState,contact,run,get,now,sync,capacity,register} from './store.mjs';
 const cors={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':ORIGIN,'Vary':'Origin','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 const reply=(status,obj,extra={})=>new Response(obj===null?null:JSON.stringify(obj),{status,headers:{...cors,...extra}});
 async function read(req){
@@ -13,7 +13,7 @@ export async function accountAPI(req,env,allowed){
  if(req.method==='OPTIONS')return reply(204,null,{'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Max-Age':'600'});
  try{
   if(!env.REQUEST_LIMIT||!(await env.REQUEST_LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'unknown'})).success)fail(429,'Too many requests');
-  if(path==='/v1/account/health'&&req.method==='GET')return reply(db?200:503,{configured:!!db});
+  if(path==='/v1/account/health'&&req.method==='GET')return reply(db?200:503,db?{configured:true,registrationFull:(await capacity(db)).available===0}:{configured:false});
   await ensure(db);const method=req.method;
   if(path==='/v1/account/exchange'&&method==='POST'){const d=await read(req);return reply(200,await exchange(db,await consumeTicket(db,d.code,d.verifier)))}
   const u=await session(db,req);
@@ -22,9 +22,7 @@ export async function accountAPI(req,env,allowed){
   const d=await read(req);
   if(path==='/v1/account/logout'){await run(db,'DELETE FROM public_sessions WHERE token_hash=?',u.hash);return reply(200,{ok:true})}
   if(path==='/v1/account/register'){
-   const c=contact(d);if(d.consent!==true)fail(400,'Consent required');
-   const row=await get(db,"UPDATE public_users SET first_name=?,last_name=?,phone=?,status='pending',created_at=? WHERE id=? AND status='incomplete' RETURNING *",c.firstName,c.lastName,c.phone,now(),u.id);
-   if(!row)fail(409,'Registration already submitted');return reply(200,{profile:profile({...row,expires:u.expires})});
+   return reply(200,{profile:profile(await register(db,u,d))});
   }
   if(u.status!=='active')fail(403,'Account approval required');
   if(path==='/v1/account/sync')return reply(200,{state:await sync(db,u,d.ops,allowed)});

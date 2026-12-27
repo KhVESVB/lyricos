@@ -74,3 +74,26 @@ test('local account state and offline replay are isolated; expiry hides private 
  const empty={favs:[],collections:[],recentSongs:[]},changed={favs:['a'],collections:[{id:'c',name:'My songs',entries:[]}],recentSongs:['b']};
  const ops=diff(empty,changed);assert.deepEqual(replay(empty,ops),changed);
 });
+test('exactly 49 registration slots including pending and suspended; concurrent submissions cannot exceed capacity and existing users still sign in',async()=>{
+ const h=harness();
+ // Establish 50 independently verified, incomplete users, then submit together.
+ const candidates=[];
+ for(let i=0;i<50;i++)candidates.push(await h.verified('cap'+i+'@example.test','sub'+i));
+ const results=await Promise.all(candidates.map(a=>h.api('register',{token:a.token,data:{firstName:'First',lastName:'Last',phone:'+1 555 012 1234',consent:true}})));
+ assert.equal(results.filter(r=>r.status===200).length,49);
+ assert.equal(results.filter(r=>r.status===409).length,1);
+ const users=await managerList(h.env.ACCOUNTS);
+ assert.equal(users.length,49);
+ assert.equal((await h.api('health').then(r=>r.json())).registrationFull,true);
+ const approved=users[0];await managerAction(h.env.ACCOUNTS,approved.id,'approve','staff@example.test');await managerAction(h.env.ACCOUNTS,approved.id,'suspend','staff@example.test');
+ assert.equal((await h.api('health').then(r=>r.json())).registrationFull,true);
+ const existing=candidates.find(a=>a.profile.id===approved.id);
+ assert.equal((await h.api('me',{token:existing.token})).status,200);
+ const newVerifier=random(),newCode=await issueTicket(h.env.ACCOUNTS,{email:'newcap@example.test',sub:'newcap'},await digest(newVerifier));
+ assert.equal((await h.api('exchange',{data:{code:newCode,verifier:newVerifier}})).status,409);
+ await managerAction(h.env.ACCOUNTS,approved.id,'delete','staff@example.test');
+ assert.equal((await h.api('health').then(r=>r.json())).registrationFull,false);
+ const unused=candidates.find(a=>!users.some(u=>u.id===a.profile.id));
+ assert.equal((await h.api('register',{token:unused.token,data:{firstName:'First',lastName:'Last',phone:'+1 555 012 1234',consent:true}})).status,200);
+ assert.equal((await managerList(h.env.ACCOUNTS)).length,49);
+});

@@ -1,4 +1,5 @@
 // Public account data is separate from staff identities, GitHub and aggregate counts.
+export const ACCOUNT_LIMIT=49;
 export const ORIGIN='https://khvesvb.github.io', SITE=ORIGIN+'/lyricos/', LOGIN='https://lyricos-login.scet-35c.workers.dev';
 export const now=()=>Math.floor(Date.now()/1000);
 export const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -46,11 +47,30 @@ export async function session(db,req,{active=false}={}){
  return {...u,hash};
 }
 export const profile=u=>({id:u.id,email:u.email,firstName:u.first_name,lastName:u.last_name,phone:u.phone,status:u.status,deletionRequested:!!u.deletion_requested,expires:u.expires});
+export async function capacity(db){
+ await ensure(db);const row=await get(db,"SELECT COUNT(*) AS occupied FROM public_users WHERE status<>'incomplete'");
+ return {limit:ACCOUNT_LIMIT,occupied:Number(row.occupied),available:Math.max(0,ACCOUNT_LIMIT-Number(row.occupied))};
+}
+export async function register(db,u,data){
+ const c=contact(data);if(data.consent!==true)fail(400,'Consent required');
+ // The capacity check and registration occur in one atomic SQL write. Both
+ // pending and completed ordinary accounts reserve a place.
+ const row=await get(db,"UPDATE public_users SET first_name=?,last_name=?,phone=?,status='pending',created_at=? WHERE id=? AND status='incomplete' AND (SELECT COUNT(*) FROM public_users WHERE status<>'incomplete')<? RETURNING *",c.firstName,c.lastName,c.phone,now(),u.id,ACCOUNT_LIMIT);
+ if(!row){
+  const current=await get(db,'SELECT status FROM public_users WHERE id=?',u.id);
+  if(current?.status==='incomplete'&&(await capacity(db)).available===0)fail(409,'Registration is full (49 accounts). Please contact the administrator.');
+  fail(409,'Registration already submitted');
+ }
+ return {...row,expires:u.expires};
+}
 export async function exchange(db,ticket){
  const t=now(),id=crypto.randomUUID();
- await run(db,'INSERT INTO public_users(id,email,subject,created_at,last_activity) VALUES(?,?,?,?,?) ON CONFLICT(email) DO NOTHING',id,ticket.email,ticket.subject,t,t);
+ // Existing accounts may always sign in. New verified addresses cannot create
+ // incomplete account records after all registration spaces are reserved.
+ await run(db,"INSERT INTO public_users(id,email,subject,created_at,last_activity) SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM public_users WHERE status<>'incomplete')<? ON CONFLICT(email) DO NOTHING",id,ticket.email,ticket.subject,t,t,ACCOUNT_LIMIT);
  const u=await get(db,'SELECT * FROM public_users WHERE email=?',ticket.email);
- if(!u||u.subject!==ticket.subject)fail(403,'Account identity does not match');
+ if(!u)fail(409,'Registration is full (49 accounts). Please contact the administrator.');
+ if(u.subject!==ticket.subject)fail(403,'Account identity does not match');
  const token=random(),expires=t+30*86400;
  await run(db,'DELETE FROM public_sessions WHERE expires<=?',t);
  await run(db,'INSERT INTO public_sessions VALUES(?,?,?)',await digest(token),u.id,expires);

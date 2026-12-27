@@ -56,7 +56,7 @@ export function createAccounts({storage,sessionStorage,fetcher=fetch,now=Date.no
   })().finally(()=>busy=null);return busy;
  }
  return {
-  active,state,profile:()=>value?.profile||null,token:()=>active()?value.token:null,
+  active,state,availability:()=>request('health',undefined,null),profile:()=>value?.profile||null,token:()=>active()?value.token:null,
   cachedCounts:()=>active()?value.counts||[]:[],setCounts:counts=>{if(active()){value.counts=counts;persist()}},
   pending:()=>value?.pending?.length||0,refresh,
   change(after){if(!active())return;const ops=diff(state(),after);if(!ops.length)return;value.pending=[...(value.pending||[]),...ops];persist();if(typeof navigator==='undefined'||navigator.onLine)void refresh().catch(()=>{})},

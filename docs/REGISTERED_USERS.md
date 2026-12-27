@@ -12,7 +12,7 @@ unchanged. No published song content or staff role changes are needed.
 
 Cloudflare Access's free plan has an account-wide 50-user limit; staff count
 toward it, and email-verified users awaiting approval may also consume seats.
-Confirm that this fits your community before activating the registration flow.
+The owner selected a hard cap of 49 ordinary registered accounts. Pending, active, suspended and rejected accounts reserve a place; deleting an ordinary account frees a place. The database enforces the cap atomically, and existing users can still sign in at capacity. The app cap is separate from Cloudflare's seat limit; OTP verification can consume a Cloudflare seat before registration, and existing staff also consume seats. The actual available total under the free plan may be lower. Manage unused Access seats separately; do not increase paid allowances.
 Do not enable paid billing automatically. If more users are expected, use a
 public-user authentication provider intended for larger consumer populations
 instead of an open Access application. The existing staff app must stay private.

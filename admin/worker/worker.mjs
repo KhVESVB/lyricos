@@ -1,4 +1,4 @@
-import {managerList,managerAction,AccountError} from '../../accounts/store.mjs';
+import {managerList,managerAction,AccountError,capacity as accountCapacity} from '../../accounts/store.mjs';
 // LyricOS online administration. Cloudflare Worker + D1. No credentials in source.
 import {validateSong,ID} from '../../lib/model.mjs';
 const REPO='KhVESVB/lyricos', BRANCH='main';
@@ -408,7 +408,7 @@ export function createWorker(fetcher=fetch){
     if(p==='/api/registered-users'){
      requireManager(s);
      if(!env.ACCOUNTS)reject(503,'Registered user database not configured');
-     if(method==='GET')return reply(200,{users:await managerList(env.ACCOUNTS)});
+     if(method==='GET')return reply(200,{users:await managerList(env.ACCOUNTS),capacity:await accountCapacity(env.ACCOUNTS)});
      if(method==='POST'){const d=await body(req);await managerAction(env.ACCOUNTS,d.id,d.action,s.email);await audit(env,s.email,'registered-user-'+d.action,d.id);return reply(200,{ok:true})}
      reject(405,'Method not allowed');
     }
