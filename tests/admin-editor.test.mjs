@@ -7,7 +7,7 @@ test('dashboard routes are role-aware, local-only editor cannot publish',()=>{
  for(const file of ['editor.mjs','editor-utils.mjs'])fs.writeFileSync(temp+'/'+file,fs.readFileSync('admin/'+file,'utf8').replaceAll("from '/model.mjs'","from './model.mjs'").replaceAll("from '/editor-utils.mjs'","from './editor-utils.mjs'"));
  fs.copyFileSync('lib/model.mjs',temp+'/model.mjs');
  try{
- for(const [mode,role] of [['email',null],['email','editor'],['email','admin'],['studio','admin'],['local',null]]){
+ for(const [mode,role] of [['email',null],['email','editor'],['email','admin'],['email','moderator'],['studio','admin'],['studio','moderator'],['local',null]]){
   const script=`
    import assert from 'node:assert/strict';
    const root={innerHTML:''},handlers={};
@@ -17,16 +17,24 @@ test('dashboard routes are role-aware, local-only editor cannot publish',()=>{
    if(mode==='studio')globalThis.location={pathname:'/editor/'};
    const studio=mode==='studio'||role==='editor';
    globalThis.setTimeout=()=>1;globalThis.clearTimeout=()=>{};
-   globalThis.fetch=async url=>({ok:true,json:async()=>url==='/api/session'?{local:mode==='local',role,login:role?'test@gmail.com':null}:url==='/api/users'?{users:[{email:'test@gmail.com',role:'admin',owner:true,active:1}]}:[]});
+   globalThis.fetch=async url=>({ok:true,json:async()=>url==='/api/session'?{local:mode==='local',role,login:role?'test@gmail.com':null}:url==='/api/users'?{users:[{email:'owner@example.test',role:'admin',owner:true,active:1},{email:'moderator@example.test',role:'moderator',owner:false,active:1},{email:'editor@example.test',role:'editor',owner:false,active:1}]}:[]});
    await import('./${temp}/editor.mjs');
    if(!role&&mode==='email'){assert.match(root.innerHTML,/запрошення/);assert.doesNotMatch(root.innerHTML,/data-view="new"/)}
    if(role){assert.match(root.innerHTML,/data-view="songs"/);assert.match(root.innerHTML,/data-view="import"/)}
-   if(role==='admin'&&!studio)assert.match(root.innerHTML,/data-view="users"/);
+   if(['admin','moderator'].includes(role)&&!studio)assert.match(root.innerHTML,/data-view="users"/);
    if(studio){assert.doesNotMatch(root.innerHTML,/data-view="users"/);assert.match(root.innerHTML,/data-view="drafts"/)}
    if(mode==='local'){assert.match(root.innerHTML,/data-action="download"/);assert.doesNotMatch(root.innerHTML,/data-action="publish"/)}
    if(role){
     const click=async dataset=>{const target={closest:()=>({dataset})};for(const cb of handlers.click)await cb({target})};
     const input=async target=>{for(const cb of handlers.input)await cb({target})};
+    if(['admin','moderator'].includes(role)&&!studio){
+     await click({action:'nav',view:'users'});assert.match(root.innerHTML,/Модератор/);
+     assert.doesNotMatch(root.innerHTML,/option value="admin"/);
+     assert.match(root.innerHTML,/data-email="editor@example.test"/);
+     assert.doesNotMatch(root.innerHTML,/data-email="owner@example.test"/);
+     if(role==='moderator'){assert.doesNotMatch(root.innerHTML,/option value="moderator"/);assert.doesNotMatch(root.innerHTML,/data-member-role=/);assert.doesNotMatch(root.innerHTML,/data-email="moderator@example.test"/)}
+     else{assert.match(root.innerHTML,/option value="moderator"/);assert.match(root.innerHTML,/data-member-role="moderator@example.test"/)}
+    }
     await click({action:'nav',view:'new'});assert.match(root.innerHTML,/id="preview"/);
     if(studio){assert.match(root.innerHTML,/data-action="wizard-next"/);assert.doesNotMatch(root.innerHTML,/data-action="publish"/);
      await click({action:'wizard-next'});assert.match(root.innerHTML,/Крок 1 з 5/);

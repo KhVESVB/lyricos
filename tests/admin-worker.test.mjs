@@ -95,7 +95,7 @@ test('invite-only roles bind to Access subject; CSRF, role change and revocation
  const e=await h.login(editor,'editor-sub');assert.equal(e.session.role,'editor');
  assert.equal((await h.login(editor,'different-sub')).session.role,null);
  assert.equal((await h.request('/api/users',{cookie:e.cookie})).status,403);
- assert.equal((await post('/api/users',{action:'role',email:editor,role:'admin'})).status,200);
+ assert.equal((await post('/api/users',{action:'role',email:editor,role:'moderator'})).status,200);
  assert.equal((await h.request('/api/users',{cookie:e.cookie})).status,200);
  assert.equal((await post('/api/users/revoke',{email:editor})).status,200);
  assert.equal((await h.request('/api/songs',{cookie:e.cookie})).status,401);
@@ -104,6 +104,40 @@ test('invite-only roles bind to Access subject; CSRF, role change and revocation
  assert.equal((await post('/api/logout',{})).status,200);
  // The actual Cloudflare browser logout removes/revokes its Access token.
  assert.equal((await h.request('/api/songs')).status,401);
+});
+test('sole configured administrator; moderators can invite and revoke editors but cannot manage other managers',async()=>{
+ const h=harness(),a=await h.login(owner,'owner-sub'),post=(u,path,data)=>h.request(path,{method:'POST',cookie:u.cookie,csrf:u.csrf,data});
+ const manager2='second-mod@example.test';
+ assert.equal((await post(a,'/api/users',{action:'invite',email:other,role:'admin'})).status,403);
+ assert.equal((await post(a,'/api/users',{action:'invite',email:other,role:'moderator'})).status,200);
+ assert.equal((await post(a,'/api/users',{action:'invite',email:manager2,role:'moderator'})).status,200);
+ // Legacy persisted admin values remain compatible; the owner is the only effective administrator.
+ assert.equal(h.DB.db.prepare('SELECT role FROM members WHERE email=?').get(other).role,'admin');
+ const m=await h.login(other,'moderator-sub');assert.equal(m.session.role,'moderator');assert.equal(m.session.owner,false);
+ const m2=await h.login(manager2,'mod2-sub');assert.equal(m2.session.role,'moderator');
+ const mp=(path,data)=>post(m,path,data);
+ assert.equal((await mp('/api/users',{action:'invite',email:editor,role:'admin'})).status,403);
+ assert.equal((await mp('/api/users',{action:'invite',email:editor,role:'moderator'})).status,403);
+ assert.equal((await mp('/api/users',{action:'invite',email:editor,role:'editor'})).status,200);
+ const e=await h.login(editor,'editor-sub');assert.equal(e.session.role,'editor');
+ assert.equal((await mp('/api/users',{action:'role',email:editor,role:'moderator'})).status,403);
+ assert.equal((await mp('/api/users',{action:'role',email:manager2,role:'editor'})).status,403);
+ for(const email of [owner,other,manager2])assert.equal((await mp('/api/users/revoke',{email})).status,403);
+ const {users}=await (await h.request('/api/users',{cookie:m.cookie})).json();
+ assert.equal(users.filter(x=>x.role==='admin').length,1);
+ assert.equal(users.find(x=>x.email===owner).owner,true);
+ assert.equal(users.filter(x=>x.role==='moderator').length,2);
+ assert.equal((await mp('/api/taxonomy',{kind:'tags',action:'create',id:'moderator-tag',uk:'Тег',ro:'Etichetă'})).status,200);
+ assert.equal((await h.request('/api/activity',{cookie:m.cookie})).status,200);
+ const unpublished=await mp('/api/publish',{song:{...fixture,status:'unpublished'},sha});assert.equal(unpublished.status,200);
+ assert.equal((await mp('/api/delete',{id:fixture.id,sha:(await unpublished.json()).sha})).status,200);
+ assert.equal((await mp('/api/users/revoke',{email:editor})).status,200);
+ assert.equal((await h.request('/api/songs',{cookie:e.cookie})).status,401);
+ assert.equal((await post(a,'/api/users',{action:'role',email:other,role:'editor'})).status,200);
+ assert.equal((await h.request('/api/users',{cookie:m.cookie})).status,403);
+ assert.equal((await mp('/api/users',{action:'invite',email:editor,role:'editor'})).status,403);
+ assert.equal((await post(a,'/api/users/revoke',{email:manager2})).status,200);
+ assert.equal((await h.request('/api/songs',{cookie:m2.cookie})).status,401);
 });
 test('editor publishing commits only valid song revision to scoped repository; no private drafts',async()=>{
  const h=harness(),a=await h.login(owner,'owner-sub');
@@ -163,7 +197,7 @@ test('private workspace drafts synchronize only to the owner, protect concurrent
  assert.deepEqual(await (await h.request('/api/workspace/drafts',{cookie:e.cookie})).json(),[]);
  assert.equal(h.calls.length,before);
 });
-test('submissions remain private, only administrators decide, returning does not publish, approving commits once',async()=>{
+test('submissions remain private, only managers decide, returning does not publish, approving commits once',async()=>{
  const h=harness(),a=await h.login(owner,'owner-sub'),p=(path,data)=>h.request(path,{method:'POST',cookie:a.cookie,csrf:a.csrf,data});
  await p('/api/users',{action:'invite',email:editor,role:'editor'});await p('/api/users',{action:'invite',email:other,role:'editor'});
  const e=await h.login(editor,'editor-sub'),o=await h.login(other,'other-sub'),ep=(path,data)=>h.request(path,{method:'POST',cookie:e.cookie,csrf:e.csrf,data});
@@ -186,4 +220,28 @@ test('submissions remain private, only administrators decide, returning does not
  own=await (await h.request('/api/workspace/reviews',{cookie:e.cookie})).json();assert(own.some(r=>r.status==='approved'&&r.commit_sha));
  const recent=await (await h.request('/api/workspace/recent',{cookie:e.cookie})).json();assert(recent.some(x=>x.id===fixture.id));
  assert.equal((await ep('/api/workspace/review/submit',data)).status,409);
+});
+
+
+test('administrator and moderator share the queue; first successful approval claims the review once',async()=>{
+ const h=harness(),a=await h.login(owner,'owner-sub'),p=(u,path,data)=>h.request(path,{method:'POST',cookie:u.cookie,csrf:u.csrf,data});
+ await p(a,'/api/users',{action:'invite',email:editor,role:'editor'});
+ await p(a,'/api/users',{action:'invite',email:other,role:'moderator'});
+ const e=await h.login(editor,'editor-sub'),m=await h.login(other,'mod-sub');
+ const submit=()=>p(e,'/api/workspace/review/submit',{song:structuredClone(fixture),sha,note:'Please review'});
+ let submitted=await submit();assert.equal(submitted.status,200);let {id}=await submitted.json();
+ const queue=await (await h.request('/api/workspace/reviews?all=1',{cookie:m.cookie})).json();assert.equal(queue[0].id,id);
+ assert.equal((await h.request('/api/workspace/review/'+id,{cookie:m.cookie})).status,200);
+ assert.equal((await p(m,'/api/workspace/review/decision',{id,action:'return',feedback:'Please revise'})).status,200);
+ assert.equal((await p(a,'/api/workspace/review/decision',{id,action:'approve'})).status,409);
+ assert.equal(h.calls.filter(c=>c.method==='PATCH').length,0);
+ submitted=await submit();assert.equal(submitted.status,200);id=(await submitted.json()).id;
+ const results=await Promise.all([p(m,'/api/workspace/review/decision',{id,action:'approve'}),p(a,'/api/workspace/review/decision',{id,action:'approve'})]);
+ assert.deepEqual(results.map(x=>x.status).sort(),[200,409]);
+ assert.equal(h.calls.filter(c=>c.method==='PATCH').length,1);
+ const detail=await (await h.request('/api/workspace/review/'+id,{cookie:e.cookie})).json();
+ assert.equal(detail.status,'approved');assert.equal(detail.decision_by,results[0].status===200?other:owner);
+ assert(detail.commit_sha);
+ assert.equal((await p(m,'/api/workspace/review/decision',{id,action:'approve'})).status,409);
+ assert.equal((await p(a,'/api/workspace/review/decision',{id,action:'return',feedback:'Late feedback'})).status,409);
 });

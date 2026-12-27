@@ -10,15 +10,25 @@ been added to `content/church.json`. No secret or invitation is stored in public
 
 - Primary administrator: a verified email address, configured privately as a secret.
 - Invite-only: an administrator adds the exact email address in LyricOS and chooses
-  Administrator or Editor. Also add the same email to the Cloudflare Access application
+  Moderator or Editor. A moderator may invite Editors only. Also add the same email to the Cloudflare Access application
   allowlist. Cloudflare emails the one-time PIN and signs an application JWT; LyricOS
   verifies that token and binds the invitation to its Access subject. Share the admin URL
   privately with the invitee. Do not use an Everyone or Bypass policy. New invitations
   require these two allowlist steps; no broad Access-management API credential is needed.
-- Administrators may manage invitations, change roles, revoke access, publish, unpublish and delete.
-  The primary administrator cannot be demoted or removed via the panel.
+- Exactly one administrator: the configured bootstrap owner. This administrator
+  can appoint or remove moderators, manage editors, change roles, publish,
+  unpublish, delete and review songs. The owner cannot be demoted or removed
+  through the panel, and no invitation can grant administrator status.
+- Moderators have the same content, review, taxonomy and activity permissions
+  as the administrator, but may only invite or revoke Editors. They cannot
+  change roles or remove the administrator or another moderator.
+- D1 retains its existing role constraint for compatibility: the persisted
+  `admin` value grants moderator permissions to every non-owner member;
+  only the bootstrap email is interpreted as administrator. Existing non-owner
+  admins therefore become moderators automatically. Do not roll back to a
+  pre-moderator Worker version without first removing moderator memberships.
 - Editors may add, edit, import, classify and directly publish songs. They cannot
-  manage taxonomy definitions, access activity history, manage users, unpublish or delete. Both roles can use the existing multilingual
+  manage taxonomy definitions, access activity history, manage users, unpublish or delete. All three roles can use the existing multilingual
   song editor, preview, validation, download and chord-chart fields.
 - Revision SHA checks prevent silent overwrites of newer repository versions.
   Publish actions commit to the current public repository; GitHub Actions deploys afterwards.
@@ -43,19 +53,19 @@ invalid ones, then publish a batch of at most 30 new songs; duplicate IDs are
 rejected. Large batches may exceed the 512 KB request limit; split them. No
 automatic replacement of existing records occurs.
 
-Administrators can create/rename/delete/merge bilingual taxonomy entries;
+The administrator and moderators can create/rename/delete/merge bilingual taxonomy entries;
 deletions and merges rewrite affected song references atomically in one Git
 commit. The song index exposes revision SHAs and only summary metadata. The
 Worker snapshots the branch, validates against its live taxonomy, builds a
 single tree/commit, checks membership again, and moves the branch using a
 non-forcing fast-forward update, rejecting concurrent branch changes. All
 writes and role restrictions are enforced server-side. Activity history is
-private and administrator-only. GitHub Pages deployment is asynchronous.
+private and administrator/moderator-only. GitHub Pages deployment is asynchronous.
 
 ## Dedicated editor workspace
 
 The existing Worker serves `/editor/` for song editors. Editors signing into
-the root URL are automatically redirected there; administrators can reach both
+the root URL are automatically redirected there; the administrator and moderators can reach both
 the full administration panel and the focused editor through the workspace link.
 The new-song wizard has five stages: title/language, lyrics/translations,
 optional chords, classifications, and validation/publication or review.
@@ -70,13 +80,15 @@ The editor also retains a browser-session fallback while a draft is unsynchroniz
 wait for the cloud-saved indicator before switching devices or closing a tab.
 There is a limit of 50 cloud drafts per account, 250 KB per draft or review,
 and 30 pending reviews per account. Personal drafts are never visible to other
-editors or administrators. Review submissions are separate, explicitly shared
-private snapshots visible to the submitting user and administrators. Editors
+editors, moderators or the administrator. Review submissions are separate, explicitly shared
+private snapshots visible to the submitting user, administrator and moderators. Editors
 can either publish directly or submit a validated snapshot for optional review.
-Administrators can return with feedback or approve and publish the snapshot.
+The administrator or any moderator can return with feedback or approve and publish
+the snapshot. The first decision atomically claims the pending request; another
+concurrent decision returns a conflict. The reviewing account is recorded.
 Publication rechecks the base song revision and permissions, so stale reviews
 cannot overwrite newer public changes. Returning a review never publishes it.
-If a review is stuck processing, an administrator can return it after five
+If a review is stuck processing, the administrator or a moderator can return it after five
 minutes, but must first verify GitHub history; a commit may have succeeded.
 No review notes, identities, or draft payloads are copied into public GitHub
 commits. The existing D1 binding and Access policy are reused; the service
@@ -170,7 +182,7 @@ this previously unconfigured deployment. The old OAuth tables are unused, and
 the old Google sign-in endpoints are removed. Do not reuse this transition on
 an installation that already has Google-bound members without a migration.
 
-For every added editor or administrator, invite in the LyricOS panel and add
+For every added editor or moderator, invite in the LyricOS panel and add
 the email to the Access policy. Neither allowlist alone is sufficient. To
 revoke access, remove from LyricOS (effective for role-protected operations
 immediately) and remove from the Cloudflare policy; revoke Access sessions
@@ -234,7 +246,7 @@ then deploy the Worker with the private config. Do not upload local secrets or
 
 Tests exercise a mocked Cloudflare Access signing-key endpoint and GitHub API,
 real RS256 signatures, the SQL schema using SQLite, application-token validation
-and issuer/audience/expiry checks, invitation binding, admin/editor boundaries,
+and issuer/audience/expiry checks, invitation binding, administrator/moderator/editor boundaries, concurrent review decisions,
 CSRF/origin checks, revocation, revision handling, and repository-scoped writes.
 Cloudflare handles code delivery, OTP rate limits, and its own session expiry.
 D1 stores private membership and audit rows; LyricOS rechecks membership on each

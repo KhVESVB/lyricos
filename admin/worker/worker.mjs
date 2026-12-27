@@ -15,7 +15,11 @@ const encodeJSON=x=>url64(encoder.encode(JSON.stringify(x)));
 const hash=async x=>url64(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(x))));
 const now=()=>Math.floor(Date.now()/1000);
 const pathname=id=>'content/songs/'+id+'.json';
-const validRole=x=>x==='admin'||x==='editor';
+// Existing D1 installations store manager membership as 'admin'. Only the
+// configured bootstrap owner has the effective administrator role.
+const validStoredRole=x=>x==='admin'||x==='editor';
+const effectiveRole=(role,owner)=>owner?'admin':role==='admin'?'moderator':'editor';
+const isManager=s=>s?.role==='admin'||s?.role==='moderator';
 class HttpError extends Error {constructor(status,message){super(message);this.status=status}}
 const reject=(status,message)=>{throw new HttpError(status,message)};
 const SECURITY={
@@ -59,9 +63,9 @@ async function session(profile,env,{bootstrap=false}={}){
   if(bound)await audit(env,profile.email,'activate-invitation',profile.email);
  }
  const row=await get(env,'SELECT email,role FROM members WHERE email=? AND google_sub=? AND created_at<=?',profile.email,profile.sub,profile.iat);
- return row&&validRole(row.role)?{...row,csrf:profile.csrf,owner}:null;
+ return row&&validStoredRole(row.role)?{...row,role:effectiveRole(row.role,owner),csrf:profile.csrf,owner}:null;
 }
-function requireAdmin(s){if(s.role!=='admin')reject(403,'Administrator required')}
+function requireManager(s){if(!isManager(s))reject(403,'Administrator or moderator required')}
 function checkMutation(req,s,env){
  if(cleanOrigin(req)!==env.ADMIN_ORIGIN||req.headers.get('X-LyricOS-CSRF')!==s.csrf)reject(403,'Invalid request origin or CSRF token')
 }
@@ -166,11 +170,11 @@ export function createWorker(fetcher=fetch){
  }
  async function commitFiles(snap,entries,message,t,env,profile,admin=false){
   if(!entries.length)reject(400,'No changes to publish');
-  const active=await session(profile,env);if(!active||(admin&&active.role!=='admin'))reject(403,'Access was revoked or administrator required');
+  const active=await session(profile,env);if(!active||(admin&&!isManager(active)))reject(403,'Access was revoked or administrator/moderator required');
   const tree=await gh(snap.root+'/trees',t,'POST',{base_tree:snap.tree,tree:entries});
   const commit=await gh(snap.root+'/commits',t,'POST',{message,tree:tree.sha,parents:[snap.parent]});
   if(!isSHA(commit.sha))reject(502,'Invalid GitHub commit');
-  const current=await session(profile,env);if(!current||(admin&&current.role!=='admin'))reject(403,'Access was revoked or administrator required');
+  const current=await session(profile,env);if(!current||(admin&&!isManager(current)))reject(403,'Access was revoked or administrator/moderator required');
   await gh(snap.root+'/refs/heads/'+BRANCH,t,'PATCH',{sha:commit.sha,force:false});
   return commit.sha;
  }
@@ -190,7 +194,7 @@ export function createWorker(fetcher=fetch){
   return reply(200,{commit,count:entries.length,auditLogged:logged,status:'committed-not-deployed'});
  }
  async function manageTaxonomy(req,env,s,profile,t){
-  requireAdmin(s);const d=await body(req),kind=d.kind;
+  requireManager(s);const d=await body(req),kind=d.kind;
   if(!['categories','tags'].includes(kind)||!['create','rename','delete','merge'].includes(d.action)||typeof d.id!=='string'||!ID.test(d.id))reject(400,'Invalid taxonomy action');
   const snap=await snapshot(t);let list=snap[kind],old=list.find(x=>x.id===d.id),entries=[];
   if(d.action==='create'||d.action==='rename'){
@@ -260,12 +264,12 @@ export function createWorker(fetcher=fetch){
  async function publishRecord(song,sha,env,s,profile,t){
   if(!song||typeof song!=='object'||!validId(song.id)||(sha!=null&&!isSHA(sha)))reject(400,'Invalid song or revision');
   if(!['published','unpublished'].includes(song.status))reject(400,'Drafts must stay private');
-  if(song.status==='unpublished')requireAdmin(s);
+  if(song.status==='unpublished')requireManager(s);
   const snap=await snapshot(t);validateRecord(song,snap.categories,snap.tags);
   const old=checkRevision(song,sha,snap);
   if(!old&&song.status!=='published')reject(400,'Only existing songs can be unpublished');
   song.dateAdded=old?.song.dateAdded||new Date().toISOString().slice(0,10);
-  const commit=await commitFiles(snap,[entry(pathname(song.id),song)],'LyricOS: '+(song.status==='unpublished'?'unpublish ':'publish ')+song.id,t,env,profile,song.status==='unpublished'||s.role==='admin');
+  const commit=await commitFiles(snap,[entry(pathname(song.id),song)],'LyricOS: '+(song.status==='unpublished'?'unpublish ':'publish ')+song.id,t,env,profile,song.status==='unpublished'||isManager(s));
   const content=encoder.encode(json(song)),blob=concat(encoder.encode('blob '+content.length+'\0'),content);
   const revision=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',blob)),v=>v.toString(16).padStart(2,'0')).join('');
   const logged=await audit(env,s.email,song.status==='published'?'publish':'unpublish',song.id,commit);
@@ -305,12 +309,12 @@ export function createWorker(fetcher=fetch){
   }
   if(p==='/api/workspace/reviews'&&m==='GET'){
    const columns='id,owner,song_id,title,note,status,feedback,created_at,updated_at,decision_by,commit_sha';
-   const rows=s.role==='admin'&&new URL(req.url).searchParams.get('all')==='1'?await all(env,'SELECT '+columns+' FROM workspace_reviews ORDER BY CASE status WHEN \'pending\' THEN 0 WHEN \'processing\' THEN 1 ELSE 2 END,updated_at DESC LIMIT 100'):await all(env,'SELECT '+columns+' FROM workspace_reviews WHERE owner=? ORDER BY updated_at DESC LIMIT 100',s.email);
+   const rows=isManager(s)&&new URL(req.url).searchParams.get('all')==='1'?await all(env,'SELECT '+columns+' FROM workspace_reviews ORDER BY CASE status WHEN \'pending\' THEN 0 WHEN \'processing\' THEN 1 ELSE 2 END,updated_at DESC LIMIT 100'):await all(env,'SELECT '+columns+' FROM workspace_reviews WHERE owner=? ORDER BY updated_at DESC LIMIT 100',s.email);
    return reply(200,rows);
   }
   if(p.startsWith('/api/workspace/review/')&&m==='GET'){
    const id=p.slice('/api/workspace/review/'.length);if(!revisionOK(id))reject(400,'Invalid review ID');
-   const row=await get(env,'SELECT * FROM workspace_reviews WHERE id=?',id);if(!row||(s.role!=='admin'&&row.owner!==s.email))reject(404,'Review not found');
+   const row=await get(env,'SELECT * FROM workspace_reviews WHERE id=?',id);if(!row||(!isManager(s)&&row.owner!==s.email))reject(404,'Review not found');
    const {payload,base_sha,...meta}=row;return reply(200,{...meta,song:JSON.parse(payload),sha:base_sha});
   }
   if(p==='/api/workspace/review/submit'&&m==='POST'){
@@ -325,9 +329,9 @@ export function createWorker(fetcher=fetch){
    await audit(env,s.email,'review-submit',song.id);return reply(200,{id,status:'pending'});
   }
   if(p==='/api/workspace/review/decision'&&m==='POST'){
-   requireAdmin(s);const {id,action,feedback=''}=await body(req);
+   requireManager(s);const {id,action,feedback=''}=await body(req);
    if(!revisionOK(id)||!['approve','return'].includes(action)||typeof feedback!=='string'||feedback.length>2000||(action==='return'&&!feedback.trim()))reject(400,'Invalid review decision; returned reviews need feedback');
-   if((await session(profile,env))?.role!=='admin')reject(403,'Administrator required');
+   requireManager(await session(profile,env));
    if(action==='return'){
     const row=await get(env,"UPDATE workspace_reviews SET status='returned',feedback=?,decision_by=?,updated_at=? WHERE id=? AND (status='pending' OR (status='processing' AND updated_at<?)) RETURNING song_id",feedback.trim(),s.email,now(),id,now()-300);
     if(!row)reject(409,'Review already decided or is currently being published');await audit(env,s.email,'review-return',row.song_id);return reply(200,{status:'returned'});
@@ -337,34 +341,45 @@ export function createWorker(fetcher=fetch){
    let done=false;
    try{
     const t=await token(env),song=JSON.parse(row.payload),result=await publishRecord(song,row.base_sha,env,s,profile,t);done=true;
-    try{await run(env,"UPDATE workspace_reviews SET status='approved',feedback=?,commit_sha=?,updated_at=? WHERE id=? AND status='processing'",feedback.trim(),result.commit,now(),id);await audit(env,row.owner,'review-approved',row.song_id,result.commit)}
+    try{await run(env,"UPDATE workspace_reviews SET status='approved',feedback=?,commit_sha=?,updated_at=? WHERE id=? AND status='processing'",feedback.trim(),result.commit,now(),id);await audit(env,row.owner,'review-approved',row.song_id,result.commit);await audit(env,s.email,'review-decision:approved',row.song_id,result.commit)}
     catch{return reply(200,{...result,status:'approved',reviewTrackingWarning:true})}
     return reply(200,{...result,status:'approved'});
    }catch(e){
-    if(!done)try{await run(env,"UPDATE workspace_reviews SET status='pending',updated_at=? WHERE id=? AND status='processing'",now(),id)}catch{}
+    if(!done)try{await run(env,"UPDATE workspace_reviews SET status='pending',decision_by=NULL,updated_at=? WHERE id=? AND status='processing'",now(),id)}catch{}
     throw e;
    }
   }
   return reply(404,{error:'Not found'});
  }
- async function users(req,env,s,p){
-  requireAdmin(s);
+ async function users(req,env,s,profile,p){
+  requireManager(s);
   const primary=normalizedEmail(env.BOOTSTRAP_ADMIN_EMAIL);
-  if(p==='/api/users'&&req.method==='GET')return reply(200,{users:(await all(env,'SELECT email,role,google_sub IS NOT NULL AS active FROM members ORDER BY email')).map(x=>({...x,owner:x.email===primary}))});
+  if(p==='/api/users'&&req.method==='GET')return reply(200,{users:(await all(env,'SELECT email,role,google_sub IS NOT NULL AS active FROM members ORDER BY email')).map(x=>({...x,role:effectiveRole(x.role,x.email===primary),owner:x.email===primary}))});
   if(p==='/api/users'&&req.method==='POST'){
-   const d=await body(req),email=normalizedEmail(d.email);if(!emailOK(email)||!validRole(d.role))reject(400,'Valid email and role required');
-   if(email===primary)reject(403,'Primary administrator cannot be modified');
-   const action=d.action;if(action==='invite'){
-    const created=await get(env,'INSERT INTO members(email,role,created_at) VALUES(?,?,?) ON CONFLICT(email) DO NOTHING RETURNING email',email,d.role,now());if(!created)reject(409,'This email is already invited');
-   }else if(action==='role'){
-    const updated=await get(env,'UPDATE members SET role=? WHERE email=? RETURNING email',d.role,email);if(!updated)reject(404,'Invitation not found');
-   }else reject(400,'Invalid action');
-   await audit(env,s.email,action,email);return reply(200,{ok:true});
+   const d=await body(req),email=normalizedEmail(d.email),action=d.action;
+   if(!emailOK(email)||!['invite','role'].includes(action))reject(400,'Valid email and action required');
+   if(email===primary||d.role==='admin')reject(403,'Only the configured owner can be administrator');
+   if(!['moderator','editor'].includes(d.role))reject(400,'Valid role required');
+   if(!s.owner&&(d.role!=='editor'||action!=='invite'))reject(403,'Only the administrator can appoint or change moderators');
+   const current=await session(profile,env);requireManager(current);
+   if(!current.owner&&d.role!=='editor')reject(403,'Administrator required');
+   const stored=d.role==='moderator'?'admin':'editor';
+   if(action==='invite'){
+    const created=await get(env,"INSERT INTO members(email,role,created_at) SELECT ?,?,? WHERE (?=1 OR EXISTS(SELECT 1 FROM members WHERE email=? AND google_sub=? AND role='admin')) ON CONFLICT(email) DO NOTHING RETURNING email",email,stored,now(),s.owner?1:0,s.email,profile.sub);
+    if(!created){requireManager(await session(profile,env));reject(409,'This email is already invited')}
+   }else{
+    if(!current.owner)reject(403,'Administrator required');
+    const updated=await get(env,'UPDATE members SET role=? WHERE email=? RETURNING email',stored,email);if(!updated)reject(404,'Invitation not found');
+   }
+   await audit(env,s.email,action+':'+d.role,email);return reply(200,{ok:true});
   }
   if(p==='/api/users/revoke'&&req.method==='POST'){
    const email=normalizedEmail((await body(req)).email);if(!emailOK(email))reject(400,'Invalid email');if(email===primary)reject(403,'Primary administrator cannot be removed');
-   // D1 membership removal immediately denies role-protected access; clear any legacy sessions too.
-   await env.DB.batch([env.DB.prepare('DELETE FROM sessions WHERE email=?').bind(email),env.DB.prepare('DELETE FROM members WHERE email=?').bind(email)]);
+   requireManager(await session(profile,env));
+   const removed=await get(env,"DELETE FROM members WHERE email=? AND (?=1 OR (role='editor' AND EXISTS(SELECT 1 FROM members AS actor WHERE actor.email=? AND actor.google_sub=? AND actor.role='admin'))) RETURNING email",email,s.owner?1:0,s.email,profile.sub);
+   if(!removed)reject(s.owner?404:403,s.owner?'Invitation not found':'Moderators may only revoke editors');
+   // Membership removal immediately denies all protected access. The legacy
+   // sessions table has an ON DELETE CASCADE foreign key and is not used for authentication.
    await audit(env,s.email,'revoke',email);return reply(200,{ok:true});
   }
   return reply(404,{error:'Not found'});
@@ -389,12 +404,12 @@ export function createWorker(fetcher=fetch){
       await audit(env,s.email,'logout','access');
       return reply(200,{ok:true});
     }
-    if(p.startsWith('/api/users'))return await users(req,env,s,p);
+    if(p.startsWith('/api/users'))return await users(req,env,s,profile,p);
     if(p.startsWith('/api/workspace/'))return await workspace(req,env,s,profile,p);
     if(!['GET','POST'].includes(method))reject(405,'Method not allowed');
     const t=await token(env);
     if(p==='/api/categories'&&method==='GET')return reply(200,(await taxonomy('categories',t)).data);
-    if(p==='/api/activity'&&method==='GET'){requireAdmin(s);return reply(200,await all(env,'SELECT at,actor,action,target,commit_sha FROM audit ORDER BY id DESC LIMIT 100'))}
+    if(p==='/api/activity'&&method==='GET'){requireManager(s);return reply(200,await all(env,'SELECT at,actor,action,target,commit_sha FROM audit ORDER BY id DESC LIMIT 100'))}
     if(p==='/api/taxonomy'&&method==='POST')return await manageTaxonomy(req,env,s,profile,t);
     if(p==='/api/classify'&&method==='POST')return await classify(req,env,s,profile,t);
     if(p==='/api/bulk-publish'&&method==='POST')return await bulkPublish(req,env,s,profile,t);
@@ -409,7 +424,7 @@ export function createWorker(fetcher=fetch){
      const {song,sha}=await body(req);return reply(200,await publishRecord(song,sha,env,s,profile,t));
     }
     if(p==='/api/delete'&&method==='POST'){
-     requireAdmin(s);const {id,sha}=await body(req);if(typeof id!=='string'||!ID.test(id)||!isSHA(sha))reject(400,'Invalid ID or revision');
+     requireManager(s);const {id,sha}=await body(req);if(typeof id!=='string'||!ID.test(id)||!isSHA(sha))reject(400,'Invalid ID or revision');
      const snap=await snapshot(t),old=snap.records.find(x=>x.song.id===id);if(old?.sha!==sha)reject(409,'Revision conflict');
      const commit=await commitFiles(snap,[{path:pathname(id),mode:'100644',type:'blob',sha:null}],'LyricOS: delete '+id,t,env,profile,true);
      const logged=await audit(env,s.email,'delete',id,commit);return reply(200,{commit,auditLogged:logged});

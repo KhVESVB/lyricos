@@ -1,6 +1,7 @@
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS members (
   email TEXT PRIMARY KEY COLLATE NOCASE,
+  -- Legacy storage: 'admin' means manager; only BOOTSTRAP_ADMIN_EMAIL is the actual administrator.
   role TEXT NOT NULL CHECK(role IN ('admin','editor')),
   google_sub TEXT UNIQUE,
   created_at INTEGER NOT NULL
