@@ -144,3 +144,46 @@ test('bulk and taxonomy writes use atomic non-force commits with server-side rol
  assert((await activity.json()).some(x=>x.action==='bulk-publish'));
  assert(h.calls.filter(c=>c.method==='PATCH').every(c=>c.data.force===false));
 });
+test('private workspace drafts synchronize only to the owner, protect concurrent revisions and never write public files',async()=>{
+ const h=harness(),a=await h.login(owner,'owner-sub'),p=(path,data)=>h.request(path,{method:'POST',cookie:a.cookie,csrf:a.csrf,data});
+ await p('/api/users',{action:'invite',email:editor,role:'editor'});await p('/api/users',{action:'invite',email:other,role:'editor'});
+ const e=await h.login(editor,'editor-sub'),o=await h.login(other,'other-sub'),ep=(path,data)=>h.request(path,{method:'POST',cookie:e.cookie,csrf:e.csrf,data});
+ const draft=structuredClone(fixture);draft.translations[Object.keys(draft.translations)[0]].title='';
+ const payload={song:draft,sha,lang:Object.keys(draft.translations)[0],wizard:true,step:2};
+ const before=h.calls.length;
+ const created=await ep('/api/workspace/draft',payload);assert.equal(created.status,200);const d=await created.json();assert.match(d.revision,/^[a-f0-9-]{36}$/);
+ assert.equal(h.calls.length,before);
+ assert.equal((await ep('/api/workspace/draft',payload)).status,409);
+ const remote=await h.request('/api/workspace/draft/'+draft.id,{cookie:e.cookie});assert.equal(remote.status,200);assert.equal((await remote.json()).step,2);
+ for(const u of [a,o]){const r=await h.request('/api/workspace/drafts',{cookie:u.cookie});assert.deepEqual(await r.json(),[]);assert.equal((await h.request('/api/workspace/draft/'+draft.id,{cookie:u.cookie})).status,404)}
+ assert.equal((await h.request('/api/workspace/draft',{method:'POST',cookie:e.cookie,csrf:'bad',data:{...payload,revision:d.revision}})).status,403);
+ const updated=await ep('/api/workspace/draft',{...payload,revision:d.revision,step:3});assert.equal(updated.status,200);const d2=await updated.json();
+ assert.equal((await ep('/api/workspace/draft/delete',{id:draft.id,revision:d.revision})).status,409);
+ assert.equal((await ep('/api/workspace/draft/delete',{id:draft.id,revision:d2.revision})).status,200);
+ assert.deepEqual(await (await h.request('/api/workspace/drafts',{cookie:e.cookie})).json(),[]);
+ assert.equal(h.calls.length,before);
+});
+test('submissions remain private, only administrators decide, returning does not publish, approving commits once',async()=>{
+ const h=harness(),a=await h.login(owner,'owner-sub'),p=(path,data)=>h.request(path,{method:'POST',cookie:a.cookie,csrf:a.csrf,data});
+ await p('/api/users',{action:'invite',email:editor,role:'editor'});await p('/api/users',{action:'invite',email:other,role:'editor'});
+ const e=await h.login(editor,'editor-sub'),o=await h.login(other,'other-sub'),ep=(path,data)=>h.request(path,{method:'POST',cookie:e.cookie,csrf:e.csrf,data});
+ const data={song:structuredClone(fixture),sha,note:'Please review'};
+ const r=await ep('/api/workspace/review/submit',data);assert.equal(r.status,200);const {id}=await r.json();
+ assert.equal(h.calls.filter(c=>c.method==='PATCH').length,0);
+ assert.equal((await ep('/api/workspace/review/submit',data)).status,409);
+ assert.equal((await h.request('/api/workspace/review/'+id,{cookie:o.cookie})).status,404);
+ assert.equal((await h.request('/api/workspace/review/'+id,{cookie:a.cookie})).status,200);
+ assert.deepEqual(await (await h.request('/api/workspace/reviews?all=1',{cookie:o.cookie})).json(),[]);
+ assert.equal((await ep('/api/workspace/review/decision',{id,action:'approve'})).status,403);
+ assert.equal((await p('/api/workspace/review/decision',{id,action:'return'})).status,400);
+ assert.equal((await p('/api/workspace/review/decision',{id,action:'return',feedback:'Check spelling'})).status,200);
+ let own=await (await h.request('/api/workspace/reviews',{cookie:e.cookie})).json();assert.equal(own[0].status,'returned');assert.equal(own[0].feedback,'Check spelling');
+ assert.equal(h.calls.filter(c=>c.method==='PATCH').length,0);
+ const second=await ep('/api/workspace/review/submit',data);assert.equal(second.status,200);const sid=(await second.json()).id;
+ const approve=await p('/api/workspace/review/decision',{id:sid,action:'approve',feedback:'Approved'});assert.equal(approve.status,200);assert.equal((await approve.json()).status,'approved');
+ assert.equal(h.calls.filter(c=>c.method==='PATCH').length,1);
+ assert.equal((await p('/api/workspace/review/decision',{id:sid,action:'approve'})).status,409);
+ own=await (await h.request('/api/workspace/reviews',{cookie:e.cookie})).json();assert(own.some(r=>r.status==='approved'&&r.commit_sha));
+ const recent=await (await h.request('/api/workspace/recent',{cookie:e.cookie})).json();assert(recent.some(x=>x.id===fixture.id));
+ assert.equal((await ep('/api/workspace/review/submit',data)).status,409);
+});

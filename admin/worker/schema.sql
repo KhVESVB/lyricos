@@ -34,3 +34,17 @@ CREATE TABLE IF NOT EXISTS login_buckets (
   count INTEGER NOT NULL,
   PRIMARY KEY(bucket,client)
 );
+CREATE TABLE IF NOT EXISTS workspace_drafts (
+ owner TEXT NOT NULL, song_id TEXT NOT NULL, payload TEXT NOT NULL, title TEXT NOT NULL,
+ revision TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(owner,song_id)
+);
+CREATE TABLE IF NOT EXISTS workspace_reviews (
+ id TEXT PRIMARY KEY, owner TEXT NOT NULL, song_id TEXT NOT NULL, payload TEXT NOT NULL,
+ base_sha TEXT, title TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
+ status TEXT NOT NULL CHECK(status IN ('pending','processing','approved','returned')),
+ feedback TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+ decision_by TEXT, commit_sha TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS workspace_review_pending ON workspace_reviews(owner,song_id)
+ WHERE status IN ('pending','processing');
+CREATE INDEX IF NOT EXISTS workspace_review_order ON workspace_reviews(owner,updated_at);

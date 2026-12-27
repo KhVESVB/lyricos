@@ -52,6 +52,37 @@ non-forcing fast-forward update, rejecting concurrent branch changes. All
 writes and role restrictions are enforced server-side. Activity history is
 private and administrator-only. GitHub Pages deployment is asynchronous.
 
+## Dedicated editor workspace
+
+The existing Worker serves `/editor/` for song editors. Editors signing into
+the root URL are automatically redirected there; administrators can reach both
+the full administration panel and the focused editor through the workspace link.
+The new-song wizard has five stages: title/language, lyrics/translations,
+optional chords, classifications, and validation/publication or review.
+Existing songs open in a simplified split-screen editor with collapsible sections
+and a focus mode. Keyword-based category/tag hints and title-based duplicate
+checks run locally and do not apply changes automatically. Spellcheck uses the
+browser's installed language dictionaries; no external AI service is required.
+
+Private cloud drafts synchronize per signed-in user's email in D1, with optimistic
+revision checking to prevent two devices silently overwriting one another.
+The editor also retains a browser-session fallback while a draft is unsynchronized;
+wait for the cloud-saved indicator before switching devices or closing a tab.
+There is a limit of 50 cloud drafts per account, 250 KB per draft or review,
+and 30 pending reviews per account. Personal drafts are never visible to other
+editors or administrators. Review submissions are separate, explicitly shared
+private snapshots visible to the submitting user and administrators. Editors
+can either publish directly or submit a validated snapshot for optional review.
+Administrators can return with feedback or approve and publish the snapshot.
+Publication rechecks the base song revision and permissions, so stale reviews
+cannot overwrite newer public changes. Returning a review never publishes it.
+If a review is stuck processing, an administrator can return it after five
+minutes, but must first verify GitHub history; a commit may have succeeded.
+No review notes, identities, or draft payloads are copied into public GitHub
+commits. The existing D1 binding and Access policy are reused; the service
+creates the new tables/indexes idempotently on first authenticated workspace use.
+No new hosting service or secrets are needed.
+
 ## Step 1 — free Cloudflare account and D1
 
 Use a church-controlled Cloudflare account and select Workers Free. See

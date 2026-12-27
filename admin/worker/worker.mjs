@@ -223,6 +223,130 @@ export function createWorker(fetcher=fetch){
   const logged=await audit(env,s.email,'bulk-publish',String(entries.length),commit);
   return reply(200,{commit,count:entries.length,auditLogged:logged,status:'committed-not-deployed'});
  }
+ // Private workspace data lives only in D1. Idempotent schema initialization
+ // works with the existing database without requiring a new binding or secrets.
+ let workspaceSchema;
+ async function ensureWorkspace(env){
+  if(!workspaceSchema)workspaceSchema=(async()=>{
+   await env.DB.batch([
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS workspace_drafts (owner TEXT NOT NULL, song_id TEXT NOT NULL, payload TEXT NOT NULL, title TEXT NOT NULL, revision TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(owner,song_id))"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS workspace_reviews (id TEXT PRIMARY KEY, owner TEXT NOT NULL, song_id TEXT NOT NULL, payload TEXT NOT NULL, base_sha TEXT, title TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL CHECK(status IN ('pending','processing','approved','returned')), feedback TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, decision_by TEXT, commit_sha TEXT)"),
+    env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS workspace_review_pending ON workspace_reviews(owner,song_id) WHERE status IN ('pending','processing')"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS workspace_review_order ON workspace_reviews(owner,updated_at)")
+   ]);
+  })().catch(e=>{workspaceSchema=null;throw e});
+  await workspaceSchema;
+ }
+ const titleOf=s=>String(Object.values(s.translations||{})[0]?.title||s.originalTitle||s.id).slice(0,300);
+ const validId=x=>typeof x==='string'&&ID.test(x),revisionOK=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
+ function draftShape(song){
+  // Drafts may be unfinished, but must be safe for the editor to reopen.
+  if(!song||typeof song!=='object'||Array.isArray(song)||!validId(song.id)||!validId(song.slug)||song.schemaVersion!==1||
+  !song.translations||typeof song.translations!=='object'||Array.isArray(song.translations)||
+  !Object.keys(song.translations).length||Object.keys(song.translations).some(l=>!['uk','ro','ru'].includes(l))||
+  !Array.isArray(song.categories)||!Array.isArray(song.tags)||Object.values(song.translations).some(t=>!t||typeof t!=='object'||typeof t.title!=='string'||!Array.isArray(t.sections)||!Array.isArray(t.defaultOrder)||t.sections.some(v=>!v||!validId(v.id)||!Array.isArray(v.lines)||v.lines.some(l=>typeof l!=='string'))||
+    ['alternativeTitles','translators'].some(k=>t[k]!=null&&(!Array.isArray(t[k])||t[k].some(v=>typeof v!=='string')))||
+    (t.music!=null&&(typeof t.music!=='object'||Array.isArray(t.music)||(t.music.externalLinks!=null&&(!Array.isArray(t.music.externalLinks)||t.music.externalLinks.some(v=>typeof v!=='string')))))||
+    Object.values(t.music?.charts||{}).some(v=>!Array.isArray(v)||v.some(l=>typeof l!=='string')))||
+  ['authors','composers','scripture','categories','tags'].some(k=>song[k]!=null&&(!Array.isArray(song[k])||song[k].some(v=>typeof v!=='string'))))
+   reject(400,'Invalid draft structure');
+ }
+ function checkRevision(song,sha,snap){
+  const old=snap.records.find(r=>r.song.id===song.id);
+  if((old?.sha||null)!==(sha||null))reject(409,'Revision conflict: reload the latest song before publishing or submitting');
+  if(old&&old.song.slug!==song.slug)reject(400,'Existing song slug is immutable');
+  return old;
+ }
+ async function publishRecord(song,sha,env,s,profile,t){
+  if(!song||typeof song!=='object'||!validId(song.id)||(sha!=null&&!isSHA(sha)))reject(400,'Invalid song or revision');
+  if(!['published','unpublished'].includes(song.status))reject(400,'Drafts must stay private');
+  if(song.status==='unpublished')requireAdmin(s);
+  const snap=await snapshot(t);validateRecord(song,snap.categories,snap.tags);
+  const old=checkRevision(song,sha,snap);
+  if(!old&&song.status!=='published')reject(400,'Only existing songs can be unpublished');
+  song.dateAdded=old?.song.dateAdded||new Date().toISOString().slice(0,10);
+  const commit=await commitFiles(snap,[entry(pathname(song.id),song)],'LyricOS: '+(song.status==='unpublished'?'unpublish ':'publish ')+song.id,t,env,profile,song.status==='unpublished'||s.role==='admin');
+  const content=encoder.encode(json(song)),blob=concat(encoder.encode('blob '+content.length+'\0'),content);
+  const revision=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',blob)),v=>v.toString(16).padStart(2,'0')).join('');
+  const logged=await audit(env,s.email,song.status==='published'?'publish':'unpublish',song.id,commit);
+  return {sha:revision,commit,status:'committed-not-deployed',auditLogged:logged};
+ }
+ async function workspace(req,env,s,profile,p){
+  await ensureWorkspace(env);
+  const m=req.method;
+  if(p==='/api/workspace/recent'&&m==='GET'){
+   const recent=await all(env,"SELECT target AS id,MAX(at) AS at FROM audit WHERE actor=? AND action IN ('publish','unpublish','review-approved') GROUP BY target ORDER BY at DESC LIMIT 12",s.email);
+   return reply(200,recent);
+  }
+  if(p==='/api/workspace/drafts'&&m==='GET')return reply(200,await all(env,'SELECT song_id AS id,title,revision,updated_at FROM workspace_drafts WHERE owner=? ORDER BY updated_at DESC',s.email));
+  if(p.startsWith('/api/workspace/draft/')&&m==='GET'){
+   const id=p.slice('/api/workspace/draft/'.length);if(!validId(id))reject(400,'Invalid draft ID');
+   const row=await get(env,'SELECT payload,revision,updated_at FROM workspace_drafts WHERE owner=? AND song_id=?',s.email,id);
+   return reply(row?200:404,row?{...JSON.parse(row.payload),revision:row.revision,updated_at:row.updated_at}:{error:'Draft not found'});
+  }
+  if(p==='/api/workspace/draft'&&m==='POST'){
+   const d=await body(req),{song,sha,lang,revision}=d;draftShape(song);
+   if((sha!=null&&!isSHA(sha))||!['uk','ro','ru'].includes(lang)||(revision!=null&&!revisionOK(revision)))reject(400,'Invalid draft revision');
+   const payload=JSON.stringify({song,sha:sha||null,lang,wizard:Boolean(d.wizard),step:Math.min(4,Math.max(0,Number.isInteger(d.step)?d.step:0))});
+   if(encoder.encode(payload).length>250000)reject(413,'Draft too large; download JSON');
+   const next=crypto.randomUUID(),at=now(),title=titleOf(song);
+   if(!await session(profile,env))reject(403,'Access was revoked');
+   let row;
+   if(revision)row=await get(env,'UPDATE workspace_drafts SET payload=?,title=?,revision=?,updated_at=? WHERE owner=? AND song_id=? AND revision=? RETURNING revision,updated_at',payload,title,next,at,s.email,song.id,revision);
+   else row=await get(env,'INSERT INTO workspace_drafts(owner,song_id,payload,title,revision,updated_at) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM workspace_drafts WHERE owner=?)<50 ON CONFLICT(owner,song_id) DO NOTHING RETURNING revision,updated_at',s.email,song.id,payload,title,next,at,s.email);
+   if(!row)reject(409,'Draft changed on another device or draft limit reached. Keep your local changes, reopen the cloud copy, or download JSON.');
+   return reply(200,row);
+  }
+  if(p==='/api/workspace/draft/delete'&&m==='POST'){
+   const d=await body(req);if(!validId(d.id)||!revisionOK(d.revision))reject(400,'Invalid draft revision');
+   if(!await session(profile,env))reject(403,'Access was revoked');
+   const row=await get(env,'DELETE FROM workspace_drafts WHERE owner=? AND song_id=? AND revision=? RETURNING song_id',s.email,d.id,d.revision);
+   if(!row)reject(409,'Draft not found or changed on another device');return reply(200,{ok:true});
+  }
+  if(p==='/api/workspace/reviews'&&m==='GET'){
+   const columns='id,owner,song_id,title,note,status,feedback,created_at,updated_at,decision_by,commit_sha';
+   const rows=s.role==='admin'&&new URL(req.url).searchParams.get('all')==='1'?await all(env,'SELECT '+columns+' FROM workspace_reviews ORDER BY CASE status WHEN \'pending\' THEN 0 WHEN \'processing\' THEN 1 ELSE 2 END,updated_at DESC LIMIT 100'):await all(env,'SELECT '+columns+' FROM workspace_reviews WHERE owner=? ORDER BY updated_at DESC LIMIT 100',s.email);
+   return reply(200,rows);
+  }
+  if(p.startsWith('/api/workspace/review/')&&m==='GET'){
+   const id=p.slice('/api/workspace/review/'.length);if(!revisionOK(id))reject(400,'Invalid review ID');
+   const row=await get(env,'SELECT * FROM workspace_reviews WHERE id=?',id);if(!row||(s.role!=='admin'&&row.owner!==s.email))reject(404,'Review not found');
+   const {payload,base_sha,...meta}=row;return reply(200,{...meta,song:JSON.parse(payload),sha:base_sha});
+  }
+  if(p==='/api/workspace/review/submit'&&m==='POST'){
+   const {song,sha,note=''}=await body(req);draftShape(song);
+   if((sha!=null&&!isSHA(sha))||typeof note!=='string'||note.length>2000)reject(400,'Invalid review');
+   song.status='published';const payload=JSON.stringify(song);if(encoder.encode(payload).length>250000)reject(413,'Review too large');
+   const t=await token(env),snap=await snapshot(t);validateRecord(song,snap.categories,snap.tags);checkRevision(song,sha,snap);
+   if(!await session(profile,env))reject(403,'Access was revoked');
+   const id=crypto.randomUUID(),at=now();
+   const row=await get(env,"INSERT INTO workspace_reviews(id,owner,song_id,payload,base_sha,title,note,status,created_at,updated_at) SELECT ?,?,?,?,?,?,?,'pending',?,? WHERE (SELECT COUNT(*) FROM workspace_reviews WHERE owner=? AND status IN ('pending','processing'))<30 ON CONFLICT DO NOTHING RETURNING id",id,s.email,song.id,payload,sha||null,titleOf(song),note,at,at,s.email);
+   if(!row)reject(409,'A review for this song is already pending or review limit reached');
+   await audit(env,s.email,'review-submit',song.id);return reply(200,{id,status:'pending'});
+  }
+  if(p==='/api/workspace/review/decision'&&m==='POST'){
+   requireAdmin(s);const {id,action,feedback=''}=await body(req);
+   if(!revisionOK(id)||!['approve','return'].includes(action)||typeof feedback!=='string'||feedback.length>2000||(action==='return'&&!feedback.trim()))reject(400,'Invalid review decision; returned reviews need feedback');
+   if((await session(profile,env))?.role!=='admin')reject(403,'Administrator required');
+   if(action==='return'){
+    const row=await get(env,"UPDATE workspace_reviews SET status='returned',feedback=?,decision_by=?,updated_at=? WHERE id=? AND (status='pending' OR (status='processing' AND updated_at<?)) RETURNING song_id",feedback.trim(),s.email,now(),id,now()-300);
+    if(!row)reject(409,'Review already decided or is currently being published');await audit(env,s.email,'review-return',row.song_id);return reply(200,{status:'returned'});
+   }
+   const row=await get(env,"UPDATE workspace_reviews SET status='processing',updated_at=?,decision_by=? WHERE id=? AND status='pending' RETURNING owner,song_id,payload,base_sha",now(),s.email,id);
+   if(!row)reject(409,'Review already decided or is currently being published');
+   let done=false;
+   try{
+    const t=await token(env),song=JSON.parse(row.payload),result=await publishRecord(song,row.base_sha,env,s,profile,t);done=true;
+    try{await run(env,"UPDATE workspace_reviews SET status='approved',feedback=?,commit_sha=?,updated_at=? WHERE id=? AND status='processing'",feedback.trim(),result.commit,now(),id);await audit(env,row.owner,'review-approved',row.song_id,result.commit)}
+    catch{return reply(200,{...result,status:'approved',reviewTrackingWarning:true})}
+    return reply(200,{...result,status:'approved'});
+   }catch(e){
+    if(!done)try{await run(env,"UPDATE workspace_reviews SET status='pending',updated_at=? WHERE id=? AND status='processing'",now(),id)}catch{}
+    throw e;
+   }
+  }
+  return reply(404,{error:'Not found'});
+ }
  async function users(req,env,s,p){
   requireAdmin(s);
   const primary=normalizedEmail(env.BOOTSTRAP_ADMIN_EMAIL);
@@ -252,8 +376,8 @@ export function createWorker(fetcher=fetch){
     if(p==='/health'&&method==='GET')return reply(configured(env)?200:503,{status:configured(env)?'configured':'setup-required'});
     if(!configured(env))return reply(503,{error:'LyricOS administrator service is not configured'});
     if(u.origin!==env.ADMIN_ORIGIN)reject(403,'Invalid host');
-    if(method==='GET'&&['/','/editor.mjs','/style.css','/admin.css','/model.mjs','/editor-utils.mjs'].includes(p)){
-     const r=await env.ASSETS.fetch(new Request(new URL(p,env.ADMIN_ORIGIN),{method:'GET'}));const headers=new Headers(r.headers);for(const [k,v] of Object.entries(SECURITY))headers.set(k,v);return new Response(r.body,{status:r.status,headers});
+    if(method==='GET'&&['/','/editor','/editor/','/editor.mjs','/style.css','/admin.css','/model.mjs','/editor-utils.mjs'].includes(p)){
+     const r=await env.ASSETS.fetch(new Request(new URL(p==='/editor'||p==='/editor/'?'/':p,env.ADMIN_ORIGIN),{method:'GET'}));const headers=new Headers(r.headers);for(const [k,v] of Object.entries(SECURITY))headers.set(k,v);return new Response(r.body,{status:r.status,headers});
     }
     const assertion=req.headers.get('Cf-Access-Jwt-Assertion');
     const profile=assertion?await verifyAccessToken(assertion,env,fetcher,keyCache):null;
@@ -266,6 +390,7 @@ export function createWorker(fetcher=fetch){
       return reply(200,{ok:true});
     }
     if(p.startsWith('/api/users'))return await users(req,env,s,p);
+    if(p.startsWith('/api/workspace/'))return await workspace(req,env,s,profile,p);
     if(!['GET','POST'].includes(method))reject(405,'Method not allowed');
     const t=await token(env);
     if(p==='/api/categories'&&method==='GET')return reply(200,(await taxonomy('categories',t)).data);
@@ -281,20 +406,7 @@ export function createWorker(fetcher=fetch){
     // All taxonomy writes share the same revision-checked endpoint.
     if(p==='/api/tag'&&method==='POST')reject(410,'Refresh the editor and use taxonomy management');
     if(p==='/api/publish'&&method==='POST'){
-     const {song,sha}=await body(req);if(!song||typeof song!=='object'||typeof song.id!=='string'||!ID.test(song.id)||(sha!=null&&!isSHA(sha)))reject(400,'Invalid song or revision');
-     if(!['published','unpublished'].includes(song.status))reject(400,'Drafts must stay private; download locally');
-     if(song.status==='unpublished')requireAdmin(s);
-     const snap=await snapshot(t);validateRecord(song,snap.categories,snap.tags);
-     const old=snap.records.find(x=>x.song.id===song.id);
-     if((old?.sha||null)!==(sha||null))reject(409,'Revision conflict: reload song before publishing');
-     if(old&&old.song.slug!==song.slug)reject(400,'Existing song slug is immutable');
-     if(!old&&song.status!=='published')reject(400,'Only existing songs can be unpublished');
-     song.dateAdded=old?.song.dateAdded||new Date().toISOString().slice(0,10);
-     const commit=await commitFiles(snap,[entry(pathname(song.id),song)],'LyricOS: '+(song.status==='unpublished'?'unpublish ':'publish ')+song.id,t,env,profile,song.status==='unpublished');
-     const content=encoder.encode(json(song)),blob=concat(encoder.encode('blob '+content.length+'\0'),content);
-     const revision=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',blob)),v=>v.toString(16).padStart(2,'0')).join('');
-     const logged=await audit(env,s.email,song.status==='published'?'publish':'unpublish',song.id,commit);
-     return reply(200,{sha:revision,commit,status:'committed-not-deployed',auditLogged:logged});
+     const {song,sha}=await body(req);return reply(200,await publishRecord(song,sha,env,s,profile,t));
     }
     if(p==='/api/delete'&&method==='POST'){
      requireAdmin(s);const {id,sha}=await body(req);if(typeof id!=='string'||!ID.test(id)||!isSHA(sha))reject(400,'Invalid ID or revision');
