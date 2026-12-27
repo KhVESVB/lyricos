@@ -25,6 +25,9 @@ instead of an open Access application. The existing staff app must stay private.
    to GitHub or the aggregate count database.
 2. Create a new Worker **lyricos-login** on the existing account (the expected
    URL is `https://lyricos-login.scet-35c.workers.dev`). Connect to the repository.
+   Initially choose `registered-users` as this Worker's production branch so
+   the login Worker can deploy safely before the public site changes. After
+   the feature is merged, switch this Worker's production branch to `main`.
    Set repository root path, build command `node accounts/prepare.mjs`,
    deploy command `npx wrangler deploy --config accounts/wrangler.jsonc`.
    Set build variable `ACCOUNTS_DATABASE_ID` to the new D1 UUID.
