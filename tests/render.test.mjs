@@ -91,3 +91,39 @@ test('collection song picker filters immediately, handles empty results, and add
  `;
  execFileSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8'});
 });
+
+test('successful approved-user login returns home; registration, inactive states, manual profiles and email changes stay on profile',()=>{
+ execFileSync(process.execPath,['build.mjs'],{env:{...process.env,BASE_PATH:'/lyricos/'}});
+ for(const scenario of ['active','incomplete','pending','suspended','manual','email']){
+  const script=`
+   import assert from 'node:assert/strict';
+   import fs from 'node:fs';
+   const scenario=${JSON.stringify(scenario)},data=JSON.parse(fs.readFileSync('dist/data.json','utf8'));
+   const profile={id:'test',status:['manual','email'].includes(scenario)?'active':scenario,email:'user@example.test',expires:Date.now()/1000+3600};
+   const state={favs:[],collections:[],recentSongs:[]};
+   const account={token:'a'.repeat(64),profile,state,pending:[],verifiedAt:Date.now(),counts:[]};
+   const saved=new Map(['manual','email'].includes(scenario)?[['lyricos-account-v1',JSON.stringify(account)]]:[]);
+   const flow=new Map([['lyricos-login-flow-v1',JSON.stringify({mode:scenario==='email'?'email':'login',state:'state',verifier:'verifier',at:Date.now(),userId:'test'})]]);
+   const storage=map=>({getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
+   const root={innerHTML:''};let redirect='',cleared=false;
+   globalThis.location={origin:'https://khvesvb.github.io',pathname:'/lyricos/account/',search:'',hash:scenario==='manual'?'':'#code=test&state=state',href:'https://khvesvb.github.io/lyricos/account/',replace:url=>{redirect=url}};
+   globalThis.history={replaceState:()=>{cleared=true;location.hash=''}};
+   globalThis.localStorage=storage(saved);globalThis.window={sessionStorage:storage(flow),addEventListener(){}};
+   globalThis.setInterval=()=>0;
+   globalThis.document={querySelector:s=>s.includes('meta')?{content:'/lyricos/'}:s==='#app'?root:null,body:{dataset:{},classList:{toggle(){},remove(){}},style:{}},documentElement:{lang:''},addEventListener(){}};
+   globalThis.fetch=async url=>({ok:true,json:async()=>url.endsWith('/account/exchange')?{profile,token:account.token}:url.endsWith('/account/email')?{profile}:url.endsWith('/account/me')?{profile,state}:data});
+   await import('./dist/app.mjs');
+   await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(redirect,scenario==='active'?'/lyricos/':'');
+   assert.equal(cleared,scenario!=='manual');
+   if(scenario!=='active'){
+    assert.ok(root.innerHTML.includes('class="btn account-home" href="/lyricos/"'));
+    assert.ok(root.innerHTML.includes('На головну'));
+    if(scenario==='incomplete')assert.ok(root.innerHTML.includes('Надіслати заявку'));
+    if(scenario==='pending')assert.ok(root.innerHTML.includes('Очікує схвалення'));
+    if(scenario==='suspended')assert.ok(root.innerHTML.includes('Доступ неактивний'));
+   }
+  `;
+  execFileSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8'});
+ }
+});
