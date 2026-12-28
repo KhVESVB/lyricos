@@ -607,3 +607,14 @@ The following GitHub documentation was consulted on 25 December 2026 to ground t
 7. GitHub Docs, Available rules for rulesets — branch protection and plan-dependent controls. https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
 
 **End of specification.** The master document captures the approved discovery baseline, not a claim of completed software. Recommendations and open questions require validation and, where they change scope or introduce a service, church approval before implementation.
+
+## Mobile entry links (Viber and other messaging apps)
+
+Share the existing website with `?interface=mobile` appended to a URL to request the mobile layout for that tab/session. For example:
+
+- `https://khvesvb.github.io/lyricos/?interface=mobile`
+- `https://khvesvb.github.io/lyricos/songs/?view=search&interface=mobile`
+- `https://khvesvb.github.io/lyricos/categories/?interface=mobile`
+- `https://khvesvb.github.io/lyricos/popularity/?interface=mobile`
+
+Navigation uses the same website, content, accounts, favorites, collections, history and popularity database. The link adds no Viber identity or account permissions. The mobile override is session-scoped where browser session storage is available, does not rewrite a saved device layout preference, and can be cleared by choosing a layout in Settings. Viber's internal browser is controlled by the Viber client; email authentication and passkeys may require the system browser. No Viber bot, duplicate database, or channel automation is required.

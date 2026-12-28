@@ -2,13 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {resolveInterface,recentItems,availableHistory} from '../src/interface.mjs';
+import {resolveInterface,mobileEntry,clearMobileEntry,recentItems,availableHistory} from '../src/interface.mjs';
 test('automatic and manually overridden device layouts',()=>{
  assert.equal(resolveInterface('auto',true),'mobile');
  assert.equal(resolveInterface('auto',false),'desktop');
  assert.equal(resolveInterface('desktop',true),'desktop');
  assert.equal(resolveInterface('mobile',false),'mobile');
  assert.equal(resolveInterface('unexpected',true),'mobile');
+});
+test('shared mobile links override only the current browser session and can be cleared',()=>{
+ const values=new Map(),session={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ assert.equal(mobileEntry('',session),false);
+ assert.equal(mobileEntry('?interface=desktop',session),false);
+ assert.equal(mobileEntry('?view=search&interface=mobile',session),true);
+ assert.equal(mobileEntry('',session),true);
+ assert.equal(mobileEntry('',undefined),false);
+ clearMobileEntry(session);
+ assert.equal(mobileEntry('',session),false);
+ const denied={setItem(){throw Error('Denied')},getItem(){throw Error('Denied')}};
+ assert.equal(mobileEntry('?interface=mobile',denied),true);
+ assert.equal(mobileEntry('',denied),false);
 });
 test('local history is deduplicated, bounded, most recent first and excludes removed songs',()=>{
  assert.deepEqual(recentItems(['a','b','c'],'b',2),['b','a']);
@@ -23,6 +36,12 @@ test('public interfaces share data, preserve old preferences, expose search, his
   {path:'',mobile:true,prefs:{recentSongs:[song.id],favs:[song.id]},mode:'mobile',expect:['Нещодавно відкриті','dashboard-favourites','home-popular','view=search','mobile-nav','data-key="presentation"']},
   {path:'',mobile:false,prefs:{interfaceMode:'mobile',visualStyle:'modern',favs:[song.id]},mode:'mobile',expect:['dashboard-grid']},
   {path:'',mobile:true,prefs:{interfaceMode:'desktop',visualStyle:'classic'},mode:'desktop',expect:['sidebar','dashboard-grid']},
+  {path:'',search:'?interface=mobile',mobile:false,prefs:{interfaceMode:'desktop'},mode:'mobile',expect:['mobile-nav','dashboard-mobile-personal']},
+  {path:'songs/',search:'?view=search&interface=mobile',mobile:false,prefs:{interfaceMode:'desktop'},mode:'mobile',expect:['list-search','mobile-nav']},
+  {path:'categories/',search:'?interface=mobile',mobile:false,prefs:{interfaceMode:'desktop'},mode:'mobile',expect:['mobile-nav','Категорії']},
+  {path:'popularity/',search:'?interface=mobile',mobile:false,prefs:{interfaceMode:'desktop'},mode:'mobile',expect:['mobile-nav','Рейтинг пісень']},
+  {path:'settings/',search:'?interface=mobile',mobile:false,prefs:{interfaceMode:'desktop'},mode:'mobile',expect:['interface-mode','mobile-nav']},
+  {path:'songs/',search:'?view=search',sessionMobile:true,mobile:false,prefs:{interfaceMode:'desktop'},mode:'mobile',expect:['list-search','mobile-nav']},
   {path:'songs/',search:'?view=search',mobile:true,prefs:{recentSearches:['Тестовий пошук']},mode:'mobile',expect:['list-search','category-filter','language-filter','Тестовий пошук']},
   {path:songPath,mobile:true,prefs:{},mode:'mobile',expect:['reader-primary','reader-extra','reader-tools','data-action="full"']},
   {path:'settings/',mobile:true,prefs:{visualStyle:'modern'},mode:'mobile',expect:['interface-mode','visual-style','Встановити додаток','Android','iPhone / iPad','offline-status']},
@@ -35,12 +54,20 @@ test('public interfaces share data, preserve old preferences, expose search, his
    const c=${JSON.stringify(c)},data=JSON.parse(fs.readFileSync('dist/data.json','utf8')),root={innerHTML:''},body={dataset:{},classList:{toggle(){},remove(){}},style:{}},handlers={};
    let stored=JSON.stringify(c.prefs);
    globalThis.location={pathname:'/lyricos/'+c.path,search:c.search||'',href:'http://localhost/lyricos/'+c.path};
+   const sessionValues=new Map(c.sessionMobile?[['lyricos-mobile-entry-v1','1']]:[]);
+   globalThis.window={sessionStorage:{getItem:k=>sessionValues.get(k),setItem:(k,v)=>sessionValues.set(k,v),removeItem:k=>sessionValues.delete(k)},addEventListener(){}};
+   globalThis.setInterval=()=>0;
+   globalThis.history={replaceState:(_a,_b,url)=>{location.search=new URL(url,'http://localhost').search}};
    globalThis.matchMedia=q=>({matches:q.includes('max-width')&&c.mobile,addEventListener(){}});
    globalThis.localStorage={getItem:k=>k==='lyricos-v1'?stored:null,setItem:(k,v)=>{if(k==='lyricos-v1')stored=v}};
    globalThis.document={querySelector:s=>s.includes('meta')?{content:'/lyricos/'}:s==='#app'?root:null,body,documentElement:{lang:''},addEventListener:(event,fn)=>handlers[event]=fn};
    globalThis.fetch=async()=>({ok:true,json:async()=>data});
    await import('./dist/app.mjs');
    assert.equal(body.dataset.interface,c.mode);
+   if(c.search?.includes('interface=mobile')||c.sessionMobile){
+    assert.equal(JSON.parse(stored).interfaceMode,'desktop');
+    assert.equal(sessionValues.get('lyricos-mobile-entry-v1'),'1');
+   }
    assert.equal(body.dataset.visual,c.prefs.visualStyle==='modern'?'modern':'classic');
    for(const part of c.expect)assert.ok(root.innerHTML.includes(part),part);
    if(c.path===''){
@@ -56,6 +83,8 @@ test('public interfaces share data, preserve old preferences, expose search, his
    if(c.path==='settings/'){
     handlers.change({target:{id:'interface-mode',value:'desktop'}});
     assert.equal(body.dataset.interface,'desktop');
+    assert.equal(sessionValues.has('lyricos-mobile-entry-v1'),false);
+    assert.equal(new URLSearchParams(location.search).has('interface'),false);
     handlers.change({target:{id:'visual-style',value:'classic'}});
     assert.equal(body.dataset.visual,'classic');
     assert.equal(JSON.parse(stored).interfaceMode,'desktop');
