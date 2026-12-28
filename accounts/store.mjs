@@ -16,7 +16,13 @@ const schema=[
 `CREATE TABLE IF NOT EXISTS public_sessions(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES public_users(id) ON DELETE CASCADE,expires INTEGER NOT NULL)`,
 `CREATE TABLE IF NOT EXISTS public_tickets(token_hash TEXT PRIMARY KEY,challenge TEXT NOT NULL,email TEXT NOT NULL,subject TEXT NOT NULL,expires INTEGER NOT NULL)`,
 `CREATE INDEX IF NOT EXISTS public_sessions_expiry ON public_sessions(expires)`,
-`CREATE INDEX IF NOT EXISTS public_tickets_expiry ON public_tickets(expires)`
+`CREATE INDEX IF NOT EXISTS public_tickets_expiry ON public_tickets(expires)`,
+`CREATE TABLE IF NOT EXISTS public_passkeys(credential_id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES public_users(id) ON DELETE CASCADE,public_key TEXT NOT NULL,counter INTEGER NOT NULL,transports TEXT NOT NULL,device_type TEXT NOT NULL,backed_up INTEGER NOT NULL,created_at INTEGER NOT NULL,last_used_at INTEGER)`,
+`CREATE INDEX IF NOT EXISTS public_passkeys_user ON public_passkeys(user_id)`,
+`CREATE TABLE IF NOT EXISTS public_passkey_challenges(challenge TEXT PRIMARY KEY,kind TEXT NOT NULL CHECK(kind IN ('register','login')),session_hash TEXT REFERENCES public_sessions(token_hash) ON DELETE CASCADE,expires INTEGER NOT NULL)`,
+`CREATE INDEX IF NOT EXISTS public_passkey_challenges_expiry ON public_passkey_challenges(expires)`,
+`CREATE TABLE IF NOT EXISTS public_passkey_email_auth(session_hash TEXT PRIMARY KEY REFERENCES public_sessions(token_hash) ON DELETE CASCADE,expires INTEGER NOT NULL)`,
+`CREATE TABLE IF NOT EXISTS public_passkey_sessions(session_hash TEXT PRIMARY KEY REFERENCES public_sessions(token_hash) ON DELETE CASCADE,credential_id TEXT NOT NULL)`
 ];
 const ready=new WeakMap();
 export async function ensure(db){
@@ -40,7 +46,7 @@ export async function consumeTicket(db,code,verifier){
 export async function session(db,req,{active=false}={}){
  const t=req.headers.get('Authorization')?.match(/^Bearer ([0-9a-f]{64})$/)?.[1];
  if(!t)fail(401,'Sign in required');
- const hash=await digest(t),u=await get(db,'SELECT u.*,s.expires FROM public_sessions s JOIN public_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>?',hash,now());
+ const hash=await digest(t),u=await get(db,'SELECT u.*,s.expires FROM public_sessions s JOIN public_users u ON u.id=s.user_id LEFT JOIN public_passkey_sessions ps ON ps.session_hash=s.token_hash WHERE s.token_hash=? AND s.expires>? AND (ps.credential_id IS NULL OR EXISTS(SELECT 1 FROM public_passkeys pk WHERE pk.credential_id=ps.credential_id AND pk.user_id=u.id))',hash,now());
  if(!u)fail(401,'Sign in required');
  if(active&&u.status!=='active')fail(403,'Account approval required');
  if(now()-u.last_activity>300)await run(db,'UPDATE public_users SET last_activity=? WHERE id=?',now(),u.id);
@@ -73,7 +79,9 @@ export async function exchange(db,ticket){
  if(u.subject!==ticket.subject)fail(403,'Account identity does not match');
  const token=random(),expires=t+30*86400;
  await run(db,'DELETE FROM public_sessions WHERE expires<=?',t);
- await run(db,'INSERT INTO public_sessions VALUES(?,?,?)',await digest(token),u.id,expires);
+ const hash=await digest(token);
+ await run(db,'INSERT INTO public_sessions VALUES(?,?,?)',hash,u.id,expires);
+ await run(db,'INSERT INTO public_passkey_email_auth VALUES(?,?)',hash,t+15*60);
  await run(db,'UPDATE public_users SET last_activity=? WHERE id=?',t,u.id);
  return {token,profile:profile({...u,expires})};
 }
