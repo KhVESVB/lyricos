@@ -11,5 +11,9 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "@simplewebauthn/browser": "14.2.0",
+    "@simplewebauthn/server": "14.2.1"
   }
 }
