@@ -31,7 +31,11 @@ export function createPopularity(songs,{storage,fetcher=fetch,now=Date.now}={}){
    if(!validRankingYear(year,rankingYear(now())))throw Error('Invalid ranking year');
    const res=await request('/v1/popular?year='+year,token?{headers:{Authorization:'Bearer '+token}}:{});if(!res.ok)throw Error('Popularity unavailable');
    const data=await res.json(),ranking=Array.isArray(data.ranking)?[...new Set(data.ranking.filter(id=>ids.has(id)))]:null;
-   if(data.year!==year||!ranking)throw Error('Invalid popularity response');
+   // Pages and Workers deploy independently. During the launch-year rollout,
+   // the previous Worker still returns the same 2026 total without a year.
+   // Never label an unversioned response as another year or as a later archive.
+   const launchYearLegacy=data.year===undefined&&year===FIRST_RANKING_YEAR&&rankingYear(now())===FIRST_RANKING_YEAR;
+   if((data.year!==year&&!launchYearLegacy)||!ranking)throw Error('Invalid popularity response');
    write(storage,CACHE+year,{ranking});return {year,ranking,counts:token&&Array.isArray(data.counts)?cleanCounts(data.counts,songs):null};
   },
   async record(id){

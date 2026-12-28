@@ -77,7 +77,7 @@ test('Kyiv midnight switches years automatically, preserves the legacy 2026 tota
  assert.deepEqual(await req('/v1/popular?year=2027').then(r=>r.json()),{year:2027,ranking:['gamma']});
 });
 test('annual public caches are isolated and browser cooldown permits a new opening in the new year',async()=>{
- let now=Date.parse('2026-12-31T21:59:59Z'),current=2026,db=storage(),opens=0;
+ let now=Date.parse('2026-12-31T21:59:59Z'),db=storage(),opens=0;
  const client=createPopularity(songs,{storage:db,now:()=>now,fetcher:async(url)=>{
   if(url.endsWith('/v1/open')){opens++;return Response.json({ok:true})}
   const year=Number(new URL(url).searchParams.get('year'));
@@ -92,4 +92,15 @@ test('annual public caches are isolated and browser cooldown permits a new openi
  assert.deepEqual(await client.load(),{year:2027,ranking:[],counts:null});
  assert.deepEqual(client.cached(2026),['alpha']);assert.deepEqual(client.cached(2027),[]);
  assert.equal(rankedSongs(songs,['alpha','beta','gamma'],Infinity).length,3);
+});
+
+test('Pages accepts unversioned 2026 totals while the Worker is updating, never attributes them to a later year',async()=>{
+ let now=Date.parse('2026-12-31T21:59:59Z');
+ const client=createPopularity(songs,{storage:storage(),now:()=>now,fetcher:async()=>Response.json({ranking:['alpha'],counts:[{id:'alpha',opens:11}]})});
+ assert.deepEqual(await client.load(),{year:2026,ranking:['alpha'],counts:null});
+ assert.deepEqual(await client.load('token'),{year:2026,ranking:['alpha'],counts:[{id:'alpha',opens:11}]});
+ now+=1000;
+ await assert.rejects(client.load(),/Invalid popularity response/);
+ await assert.rejects(client.load('token',2026),/Invalid popularity response/);
+ assert.equal(client.cached(2027),null);assert.deepEqual(client.cached(2026),['alpha']);
 });
