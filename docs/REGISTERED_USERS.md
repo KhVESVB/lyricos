@@ -91,3 +91,31 @@ instead of an open Access application. The existing staff app must stay private.
   The user directory is limited to 1,000 most recent accounts (pending first).
 * Real email delivery, Access logout redirect, actual D1 and mobile/PWA
   sync need verification after staging infrastructure is configured.
+
+## Optional fast sign-in (passkeys)
+
+Approved ordinary accounts can enroll up to ten passkeys from **Профіль →
+Швидкий вхід**. Adding or removing credentials requires an email verification
+within the last 15 minutes; use the profile's email confirmation button when
+necessary. Passkey login does not grant permission to manage credentials.
+The browser and device choose Face ID, Touch ID, fingerprint, device PIN,
+Windows Hello or another compatible authenticator. No biometric or device
+PIN is sent to LyricOS. Email OTP remains available for enrollment, recovery
+and devices without passkey support. The staff Access application is unchanged.
+
+The public Worker verifies WebAuthn using the pinned SimpleWebAuthn server
+library, the exact HTTPS origin and RP ID, required user verification,
+single-use five-minute challenges, credential public keys and signature
+counters. Credentials must be discoverable. Removing a credential invalidates
+sessions created with it; deleting an account removes its credentials;
+changing the account email revokes existing credentials. Pending, rejected
+and suspended accounts cannot sign in with passkeys. Offline behavior retains
+the existing limited cached-session policy; fast sign-in itself needs Internet.
+
+The RP ID is `khvesvb.github.io` (the GitHub Pages host, not the path).
+Moving the site to a different hostname will require passkey enrollment again.
+The new D1 tables are created automatically with the existing account schema,
+without touching the song corpus or staff database. npm dependencies are
+pinned in the lockfile; run `npm ci` before local builds and tests.
+Test enrollment and sign-in on actual Apple and Android devices after all
+Worker and Pages deployments complete.
