@@ -43,6 +43,15 @@ test('public interfaces share data, preserve old preferences, expose search, his
    assert.equal(body.dataset.interface,c.mode);
    assert.equal(body.dataset.visual,c.prefs.visualStyle==='modern'?'modern':'classic');
    for(const part of c.expect)assert.ok(root.innerHTML.includes(part),part);
+   if(c.path===''){
+    const order=['class="dashboard-popular"','<h2>Категорії</h2>','class="dashboard-recent"','class="dashboard-favourites"','class="footer"'].map(part=>root.innerHTML.indexOf(part));
+    assert.ok(order.every(i=>i>=0));
+    const [popular,categories,recent,favourites,footer]=order;
+    assert.ok(popular<recent&&recent<favourites&&favourites<footer);
+    if(c.mode==='mobile'){assert.ok(popular<categories&&categories<recent);assert.ok(root.innerHTML.includes('dashboard-mobile-personal'))}
+    else{assert.ok(favourites<categories);assert.ok(!root.innerHTML.includes('dashboard-mobile-personal'))}
+   }
+
    if(c.path.startsWith('songs/')&&c.path!=='songs/')assert.equal(JSON.parse(stored).recentSongs,undefined);
    if(c.path==='settings/'){
     handlers.change({target:{id:'interface-mode',value:'desktop'}});
@@ -81,6 +90,39 @@ test('live search filters and submitted history work without server requests',()
   assert.equal(new URLSearchParams(location.search).get('category'),sample.categories[0]);
   handlers.change({target:{id:'language-filter',value:Object.keys(sample.translations)[0]}});
   assert.ok(new URLSearchParams(location.search).get('langfilter'));
+ `;
+ execFileSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8'});
+});
+
+test('automatic homepage viewport changes move the same personal cards after categories only on mobile',()=>{
+ execFileSync(process.execPath,['build.mjs'],{env:{...process.env,BASE_PATH:'/lyricos/'}});
+ const script=`
+  import assert from 'node:assert/strict';
+  import fs from 'node:fs';
+  const data=JSON.parse(fs.readFileSync('dist/data.json','utf8')),root={innerHTML:''},body={dataset:{},classList:{toggle(){},remove(){}},style:{}};
+  const id=data.songs[0].id,profile={id:'test',status:'active',expires:Date.now()/1000+3600},state={favs:[id],collections:[],recentSongs:[id]};
+  const saved=new Map([['lyricos-account-v1',JSON.stringify({token:'a'.repeat(64),profile,state,pending:[],verifiedAt:Date.now()})]]),field={id:'home-search',value:'Тест',focus(){}};
+  let device={matches:false,addEventListener:(event,fn)=>device.change=fn};
+  globalThis.location={pathname:'/lyricos/',search:'',href:'http://localhost/lyricos/'};
+  globalThis.matchMedia=()=>device;
+  globalThis.localStorage={getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
+  globalThis.document={querySelector:s=>s.includes('meta')?{content:'/lyricos/'}:s==='#app'?root:s==='#home-search'?field:null,body,documentElement:{lang:''},activeElement:field,addEventListener(){}};
+  globalThis.window={addEventListener(){}};
+  globalThis.setInterval=()=>0;
+  globalThis.fetch=async url=>({ok:true,json:async()=>url.endsWith('/account/me')?{profile,state}:data});
+  await import('./dist/app.mjs');await new Promise(resolve=>setImmediate(resolve));
+  function verify(mobile){
+   assert.equal(body.dataset.interface,mobile?'mobile':'desktop');
+   const html=root.innerHTML,category=html.indexOf('<h2>Категорії</h2>'),recent=html.indexOf('class="dashboard-recent"'),fav=html.indexOf('class="dashboard-favourites"');
+   assert.ok(category>=0&&recent>=0&&fav>recent);
+   assert.equal(category<recent,mobile);
+   assert.ok(html.slice(recent,fav).includes('data-id="'+id+'"'));
+   assert.ok(html.slice(fav).includes('data-id="'+id+'"'));
+   assert.equal(field.value,'Тест');
+  }
+  verify(false);
+  device.matches=true;device.change();verify(true);
+  device.matches=false;device.change();verify(false);
  `;
  execFileSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8'});
 });
