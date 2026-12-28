@@ -1,3 +1,4 @@
+import {FIRST_RANKING_YEAR,rankingYear,validRankingYear} from '../src/popularity.mjs';
 import {accountAPI} from '../accounts/api.mjs';
 import {ensure as ensureAccounts,session as accountSession} from '../accounts/store.mjs';
 const ORIGIN='https://khvesvb.github.io';
@@ -17,14 +18,19 @@ async function readID(req){
  }
  return result+decoder.decode();
 }
-export function createPopularityWorker(songIds){
+export function createPopularityWorker(songIds,{now=Date.now}={}){
  const allowed=new Set(songIds);let initialized;
  async function ensure(env){
-  if(!initialized)initialized=env.COUNTS.prepare('CREATE TABLE IF NOT EXISTS song_opens (song_id TEXT PRIMARY KEY, opens INTEGER NOT NULL CHECK(opens>=0))').run().catch(error=>{initialized=undefined;throw error});
+  if(!initialized)initialized=(async()=>{
+   // Keep the original aggregate as the 2026 baseline; do not copy, reset or delete it.
+   // This also preserves any in-flight writes by the previous Worker during deployment.
+   await env.COUNTS.prepare('CREATE TABLE IF NOT EXISTS song_opens (song_id TEXT PRIMARY KEY, opens INTEGER NOT NULL CHECK(opens>=0))').run();
+   await env.COUNTS.prepare('CREATE TABLE IF NOT EXISTS annual_song_opens (year INTEGER NOT NULL, song_id TEXT NOT NULL, opens INTEGER NOT NULL CHECK(opens>=0), PRIMARY KEY(year,song_id))').run();
+  })().catch(error=>{initialized=undefined;throw error});
   return initialized;
  }
  return {async fetch(req,env){
-  const {pathname}=new URL(req.url),origin=req.headers.get('Origin'),method=req.method;
+  const {pathname,searchParams}=new URL(req.url),origin=req.headers.get('Origin'),method=req.method;
   if(origin&&origin!==ORIGIN)return reply(403,{error:'Origin not allowed'});
   if(pathname.startsWith('/v1/account/'))return accountAPI(req,env,allowed);
   if(!['/health','/v1/popular','/v1/open'].includes(pathname))return reply(404,{error:'Not found'});
@@ -41,6 +47,9 @@ export function createPopularityWorker(songIds){
    // Neither IPs, emails, cookies nor visitor identifiers enter the database.
    const ip=req.headers.get('CF-Connecting-IP')||'unknown';
    if(!(await env.REQUEST_LIMIT.limit({key:ip})).success)return reply(429,{error:'Too many requests'});
+   const currentYear=rankingYear(now());
+   const yearParam=searchParams.get('year'),year=yearParam===null?currentYear:Number(yearParam);
+   if(pathname==='/v1/popular'&&(!validRankingYear(year,currentYear)||yearParam!==null&&(!/^\d{4}$/.test(yearParam)||searchParams.getAll('year').length!==1)))return reply(400,{error:'Invalid ranking year'});
    let id;
    if(pathname==='/v1/open'){
     id=await readID(req);
@@ -49,14 +58,16 @@ export function createPopularityWorker(songIds){
    await ensure(env);
    if(pathname==='/health')return reply(200,{status:'configured',publishedSongs:allowed.size});
    if(pathname==='/v1/open'){
-    await env.COUNTS.prepare('INSERT INTO song_opens(song_id,opens) VALUES(?,1) ON CONFLICT(song_id) DO UPDATE SET opens=opens+1').bind(id).run();
+    await env.COUNTS.prepare('INSERT INTO annual_song_opens(year,song_id,opens) VALUES(?,?,1) ON CONFLICT(year,song_id) DO UPDATE SET opens=opens+1').bind(currentYear,id).run();
     return reply(200,{ok:true});
    }
-   const rows=(await env.COUNTS.prepare('SELECT song_id AS id, opens FROM song_opens').all()).results;
+   const rows=(await (year===FIRST_RANKING_YEAR
+    ?env.COUNTS.prepare('SELECT id,SUM(opens) AS opens FROM (SELECT song_id AS id,opens FROM song_opens UNION ALL SELECT song_id AS id,opens FROM annual_song_opens WHERE year=?) GROUP BY id').bind(year)
+    :env.COUNTS.prepare('SELECT song_id AS id,opens FROM annual_song_opens WHERE year=?').bind(year)).all()).results;
    const counts=rows.filter(x=>allowed.has(x.id)&&Number.isSafeInteger(x.opens)&&x.opens>0).sort((a,b)=>b.opens-a.opens||a.id.localeCompare(b.id));
    let authenticated=false;
    if(req.headers.has('Authorization')&&env.ACCOUNTS){try{await ensureAccounts(env.ACCOUNTS);await accountSession(env.ACCOUNTS,req,{active:true});authenticated=true}catch{}}
-   return reply(200,{ranking:counts.map(r=>r.id),...(authenticated?{counts}:{})});
+   return reply(200,{year,ranking:counts.map(r=>r.id),...(authenticated?{counts}:{})});
   }catch{return reply(503,{error:'Popularity temporarily unavailable'})}
  }};
 }

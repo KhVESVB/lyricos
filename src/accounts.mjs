@@ -1,5 +1,5 @@
 // Local private state is namespaced to one verified account, never to a visitor.
-import {POPULARITY_API} from './popularity.mjs';
+import {POPULARITY_API,validRankingYear,rankingYear} from './popularity.mjs';
 const LOGIN='https://lyricos-login.scet-35c.workers.dev', KEY='lyricos-account-v1', FLOW='lyricos-login-flow-v1';
 const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
 const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
@@ -46,7 +46,7 @@ export function createAccounts({storage,sessionStorage,fetcher=fetch,now=Date.no
    try{
     const result=await request('me',undefined,token);if(value?.token!==token)return;
     value.profile=result.profile;value.verifiedAt=now();
-    if(result.profile.status!=='active'){value.state=empty();value.pending=[];value.counts=[];persist();notify();return}
+    if(result.profile.status!=='active'){value.state=empty();value.pending=[];value.counts=[];value.countsByYear={};persist();notify();return}
     value.state=result.state||empty();persist();notify();
     while(value?.token===token&&value.pending?.length){
      const batch=value.pending.slice(0,100),ids=new Set(batch.map(x=>x.opId));
@@ -58,7 +58,8 @@ export function createAccounts({storage,sessionStorage,fetcher=fetch,now=Date.no
  }
  return {
   active,state,availability:()=>request('health',undefined,null),profile:()=>value?.profile||null,token:()=>active()?value.token:null,
-  cachedCounts:()=>active()?value.counts||[]:[],setCounts:counts=>{if(active()){value.counts=counts;persist()}},
+  cachedCounts:year=>active()&&Array.isArray(value.countsByYear?.[year])?value.countsByYear[year]:null,
+  setCounts:(year,counts)=>{if(active()&&validRankingYear(year,rankingYear(now()))){value.countsByYear={...(value.countsByYear||{}),[year]:counts};delete value.counts;persist()}},
   pending:()=>value?.pending?.length||0,refresh,
   change(after){if(!active())return;const ops=diff(state(),after);if(!ops.length)return;value.pending=[...(value.pending||[]),...ops];persist();if(typeof navigator==='undefined'||navigator.onLine)void refresh().catch(()=>{})},
   async begin(mode='login'){

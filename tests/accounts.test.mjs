@@ -8,8 +8,8 @@ function d1(){
  const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');
  return {db,prepare(sql){const st=db.prepare(sql);let args=[];const a={bind(...x){args=x;return a},async first(){return st.get(...args)||null},async all(){return {results:st.all(...args)}},async run(){return st.run(...args)}};return a}};
 }
-function harness(){
- const env={ACCOUNTS:d1(),COUNTS:d1(),REQUEST_LIMIT:{limit:async()=>({success:true})}},worker=createPopularityWorker(['a','b','c']);
+function harness(now=()=>Date.parse('2026-12-27T12:00:00Z')){
+ const env={ACCOUNTS:d1(),COUNTS:d1(),REQUEST_LIMIT:{limit:async()=>({success:true})}},worker=createPopularityWorker(['a','b','c'],{now});
  const req=(path,{data,token,origin=ORIGIN,method}={})=>worker.fetch(new Request('https://lyricos-popularity.scet-35c.workers.dev'+path,{method:method||(data===undefined?'GET':'POST'),headers:{Origin:origin,...(token?{Authorization:'Bearer '+token}:{}),...(data!==undefined?{'Content-Type':'application/json'}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{})}),env);
  const api=(p,opts)=>req('/v1/account/'+p,opts);
  async function verified(email='one@example.test',sub='one'){
@@ -38,8 +38,8 @@ test('pending users have no counts or cloud data; manager approval grants access
  await assert.rejects(managerAction(h.env.ACCOUNTS,a.profile.id,'reject','other@example.test'),/already changed/);
  await h.env.COUNTS.prepare('CREATE TABLE IF NOT EXISTS song_opens(song_id TEXT PRIMARY KEY,opens INTEGER)').run();
  await h.env.COUNTS.prepare("INSERT INTO song_opens VALUES('a',9)").run();
- assert.deepEqual(await h.req('/v1/popular',{token:a.token}).then(r=>r.json()),{ranking:['a'],counts:[{id:'a',opens:9}]});
- assert.deepEqual(await h.req('/v1/popular').then(r=>r.json()),{ranking:['a']});
+ assert.deepEqual(await h.req('/v1/popular',{token:a.token}).then(r=>r.json()),{year:2026,ranking:['a'],counts:[{id:'a',opens:9}]});
+ assert.deepEqual(await h.req('/v1/popular').then(r=>r.json()),{year:2026,ranking:['a']});
  await managerAction(h.env.ACCOUNTS,a.profile.id,'suspend','staff@example.test');
  assert.equal((await h.api('sync',{token:a.token,data:{ops:[]}})).status,403);
  assert.equal((await h.req('/v1/popular',{token:a.token}).then(r=>r.json())).counts,undefined);
@@ -204,4 +204,31 @@ test('client passkey sign-in uses a server challenge and anonymous verifier requ
   assert.equal(calls[2].headers.Authorization,'Bearer '+'a'.repeat(64));
   assert.deepEqual(accounts.state(),data);
  }finally{delete globalThis.SimpleWebAuthnBrowser}
+});
+
+test('archive count privacy and exact legacy baseline totals persist across Kyiv New Year',async()=>{
+ let now=Date.parse('2026-12-31T21:59:59Z');
+ const h=harness(()=>now),a=await h.registered('archive@example.test','archive');
+ await managerAction(h.env.ACCOUNTS,a.profile.id,'approve','staff@example.test');
+ await h.req('/health');
+ await h.env.COUNTS.prepare("INSERT INTO song_opens VALUES('a',9)").run();
+ await h.env.COUNTS.prepare("INSERT INTO annual_song_opens VALUES(2026,'a',2),(2026,'b',4)").run();
+ now+=1000;
+ await h.env.COUNTS.prepare("INSERT INTO annual_song_opens VALUES(2027,'b',1)").run();
+ assert.deepEqual(await h.req('/v1/popular?year=2026',{token:a.token}).then(r=>r.json()),{year:2026,ranking:['a','b'],counts:[{id:'a',opens:11},{id:'b',opens:4}]});
+ assert.deepEqual(await h.req('/v1/popular',{token:a.token}).then(r=>r.json()),{year:2027,ranking:['b'],counts:[{id:'b',opens:1}]});
+ assert.deepEqual(await h.req('/v1/popular?year=2026').then(r=>r.json()),{year:2026,ranking:['a','b']});
+ await managerAction(h.env.ACCOUNTS,a.profile.id,'suspend','staff@example.test');
+ assert.deepEqual(await h.req('/v1/popular?year=2026',{token:a.token}).then(r=>r.json()),{year:2026,ranking:['a','b']});
+});
+test('private opening-count caches are year-scoped and old lifetime cache is not reused',()=>{
+ const now=Date.parse('2027-01-02T12:00:00Z'),saved=new Map([['lyricos-account-v1',JSON.stringify({token:'t',profile:{status:'active',expires:now/1000+3600},verifiedAt:now,counts:[{id:'a',opens:100}]})]]);
+ const storage={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
+ const accounts=createAccounts({storage,now:()=>now});
+ assert.equal(accounts.cachedCounts(2027),null);
+ accounts.setCounts(2026,[{id:'a',opens:100}]);accounts.setCounts(2027,[{id:'a',opens:1}]);
+ assert.deepEqual(accounts.cachedCounts(2026),[{id:'a',opens:100}]);
+ assert.deepEqual(accounts.cachedCounts(2027),[{id:'a',opens:1}]);
+ accounts.setCounts(2027,null);assert.equal(accounts.cachedCounts(2027),null);
+ accounts.clearLocal();assert.equal(accounts.cachedCounts(2026),null);
 });

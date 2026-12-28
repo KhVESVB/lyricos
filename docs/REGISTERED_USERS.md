@@ -1,12 +1,12 @@
 # Registered public users — staging and deployment
 
 Public users are **not** staff members. The public songbook remains anonymous for
-song browsing, search, projection of individual songs, and top-ten rankings.
+song browsing, search, projection of individual songs, and annual rankings (homepage top ten and full year archives).
 Favorites, collections, personal reading history and exact aggregate opening
 counts require approved account status. The public popularity endpoint delivers
-only ordered song IDs to visitors; a valid active-account bearer token is
+only the year and ordered song IDs to visitors; a valid active-account bearer token is
 required for counts. Existing approximate five-minute opening deduplication is
-unchanged. No published song content or staff role changes are needed.
+unchanged within each Kyiv calendar year. No published song content or staff role changes are needed.
 
 ## Important before activating
 

@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import {exe
 test('all primary and song routes render expected text in a lightweight DOM harness',()=>{
  execFileSync(process.execPath,['build.mjs'],{env:{...process.env,BASE_PATH:'/lyricos/'}});
  const data=JSON.parse(fs.readFileSync('dist/data.json','utf8'));const sample=data.songs[0];assert.ok(sample);
- for(const path of ['','songs/','categories/','authors/','themes/','scripture/','favourites/','collections/','settings/','account/','about/','songs/'+sample.id+'/'+sample.slug+'/','presentation/']){
+ for(const path of ['','songs/','popularity/','categories/','authors/','themes/','scripture/','favourites/','collections/','settings/','account/','about/','songs/'+sample.id+'/'+sample.slug+'/','presentation/']){
   const script=`
     import fs from 'node:fs';
     const root={innerHTML:''};
@@ -19,33 +19,42 @@ test('all primary and song routes render expected text in a lightweight DOM harn
  }
 });
 
-test('guest homepage ranks ten songs but never exposes numerical counts; active account sees counts',()=>{
+test('homepage shows at most ten ranked songs, archive shows all, guests can open a count-registration dialog',()=>{
  execFileSync(process.execPath,['build.mjs'],{env:{...process.env,BASE_PATH:'/lyricos/'}});
- for(const active of [false,true]){
+ for(const active of [false,true])for(const archive of [false,true]){
  const script=`
   import assert from 'node:assert/strict';
   import fs from 'node:fs';
-  const active=${active},data=JSON.parse(fs.readFileSync('dist/data.json','utf8'));
-  const root={innerHTML:''},popular={innerHTML:''};
-  const counts=[{id:data.songs[2].id,opens:73},{id:data.songs[0].id,opens:12}],ranking=counts.map(x=>x.id);
+  const active=${active},archive=${archive},data=JSON.parse(fs.readFileSync('dist/data.json','utf8'));
+  Date.now=()=>Date.parse('2027-01-02T12:00:00Z');
+  const root={innerHTML:''},popular={innerHTML:''},events={};
+  const counts=data.songs.slice(0,12).map((s,i)=>({id:s.id,opens:73-i})),ranking=counts.map(x=>x.id);
   const p={id:'test',status:'active',email:'user@example.test',expires:Date.now()/1000+3600};
   const state={favs:[],collections:[],recentSongs:[]};
   const account={token:'a'.repeat(64),profile:p,state,pending:[],verifiedAt:Date.now(),counts:[]};
-  globalThis.location={origin:'https://khvesvb.github.io',pathname:'/lyricos/',search:'',href:'https://khvesvb.github.io/lyricos/'};
-  globalThis.localStorage={getItem:k=>active&&k==='lyricos-account-v1'?JSON.stringify(account):null,setItem:()=>{},removeItem:()=>{}};
-  globalThis.document={querySelector:s=>s.includes('meta')?{content:'/lyricos/'}:s==='#app'?root:s==='#home-popular'?popular:null,body:{dataset:{},classList:{toggle(){},remove(){}},style:{}},documentElement:{lang:''},addEventListener(){}};
-  globalThis.fetch=async (url,opts)=>({ok:true,json:async()=>url.endsWith('/v1/popular')?{ranking,...(opts?.headers?.Authorization?{counts}:{})}:url.endsWith('/account/me')?{profile:p,state}:data});
+  const saved=new Map();if(active)saved.set('lyricos-account-v1',JSON.stringify(account));
+  const dialog={innerHTML:'',setAttribute(){},addEventListener(){},showModal(){this.open=true},remove(){}};
+  globalThis.location={origin:'https://khvesvb.github.io',pathname:'/lyricos/'+(archive?'popularity/':''),search:archive?'?year=2026':'',href:'https://khvesvb.github.io/lyricos/'};
+  globalThis.localStorage={getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
+  globalThis.document={querySelector:s=>s.includes('meta')?{content:'/lyricos/'}:s==='#app'?root:s===(archive?'#annual-popular':'#home-popular')?popular:null,body:{dataset:{},classList:{toggle(){},remove(){}},style:{},append(){}},documentElement:{lang:''},createElement:()=>dialog,addEventListener:(k,fn)=>events[k]=fn};
+  globalThis.fetch=async (url,opts)=>({ok:true,json:async()=>url.includes('/v1/popular?year=')?{year:Number(new URL(url).searchParams.get('year')),ranking,...(opts?.headers?.Authorization?{counts}:{})}:url.endsWith('/account/me')?{profile:p,state}:data});
   await import('./dist/app.mjs');
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal((popular.innerHTML.match(/class="song-row"/g)||[]).length,10);
+  assert.ok(root.innerHTML.includes('Найпопулярніші пісні '+(archive?2026:2027)+' року'));
+  assert.ok(root.innerHTML.includes('Рейтинг пісень'));
+  assert.equal((popular.innerHTML.match(/class="song-row"/g)||[]).length,archive?12:10);
+  if(archive){assert.ok(root.innerHTML.includes('id="ranking-year"'));assert.ok(root.innerHTML.includes('value="2027"'))}
+  else assert.ok(root.innerHTML.includes('popularity/?year=2026'));
   if(active){
     assert.ok(popular.innerHTML.includes('Відкриттів: 73'));
-    assert.ok(popular.innerHTML.includes('Відкриттів: 12'));
-    assert.ok(popular.innerHTML.includes('Відкриттів: 0'));
+    assert.ok(popular.innerHTML.includes('count-eye'));
   }else{
-    assert.equal((popular.innerHTML.match(/locked-count/g)||[]).length,10);
-    assert.ok(!popular.innerHTML.includes('Відкриттів: 73'));
-    assert.ok(root.innerHTML.includes('Зареєструватися'));
+    assert.equal((popular.innerHTML.match(/data-action="view-count"/g)||[]).length,archive?12:10);
+    assert.ok(!popular.innerHTML.includes('🔒'));assert.ok(!popular.innerHTML.includes('Відкриттів: 73'));
+    await events.click({target:{closest:s=>s==='[data-action]'?{dataset:{action:'view-count'}}:null}});
+    assert.equal(dialog.open,true);
+    assert.ok(dialog.innerHTML.includes('Зареєструватися'));assert.ok(dialog.innerHTML.includes('Увійти'));assert.ok(dialog.innerHTML.includes('Закрити'));
+    assert.equal(location.href,'https://khvesvb.github.io/lyricos/');
   }
  `;
  execFileSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8'});

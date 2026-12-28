@@ -1,5 +1,5 @@
 import {searchSongs,normalize,transposeChord,pitch,chordParts,stripChords} from './model.mjs';
-import {createPopularity,rankedSongs,POPULARITY_ORIGIN} from './popularity.mjs';
+import {createPopularity,rankedSongs,POPULARITY_ORIGIN,rankingYear,validRankingYear,FIRST_RANKING_YEAR} from './popularity.mjs';
 import {startOfflineUpdates,readWorkerStatus} from './offline-update.mjs';
 import {createAccounts,passkeysSupported} from './accounts.mjs';
 import {MOBILE_QUERY,resolveInterface,recentItems,availableHistory} from './interface.mjs';
@@ -11,7 +11,7 @@ const {songs,categories,tags,church,version}=json;
 const livePopularity=location.origin===POPULARITY_ORIGIN&&base==='/lyricos/';
 let popularityStorage;try{popularityStorage=localStorage}catch{}
 const popularity=createPopularity(songs,{storage:popularityStorage});
-let popularRanking=popularity.cached(),popularCounts=[],popularityState=livePopularity?'loading':'unavailable';
+
 const STORE='lyricos-v1';let stored={};try{stored=JSON.parse(localStorage.getItem(STORE)||'{}')}catch{}
 let prefs={ui:'uk',lang:'uk',theme:'system',font:20,align:'left',layout:'auto',notation:'letters',flat:false,favs:[],collections:[],keys:{},interfaceMode:'auto',visualStyle:'classic',recentSongs:[],recentSearches:[],...stored};
 // Preserve old device favourites privately for optional import after approval.
@@ -21,7 +21,7 @@ let accountNotice='',accountBusy=false,accountBooted=false,registrationFull=fals
 const accounts=createAccounts({storage:popularityStorage,sessionStorage:typeof window!=='undefined'?window.sessionStorage:undefined,notify:()=>{applyPrivate();if(accountBooted&&route()!=='projector'&&route()!=='presentation'&&!document.activeElement?.matches('input,select,textarea'))render()}});
 const privateState=()=>({favs:prefs.favs,collections:prefs.collections,recentSongs:prefs.recentSongs});
 const allowedPrivate=()=>accounts.active();
-function applyPrivate(){Object.assign(prefs,accounts.state());popularCounts=accounts.cachedCounts()}
+function applyPrivate(){Object.assign(prefs,accounts.state())}
 applyPrivate();
 const deviceQuery=typeof matchMedia==='function'?matchMedia(MOBILE_QUERY):null;
 const interfaceMode=()=>resolveInterface(prefs.interfaceMode,!!deviceQuery?.matches);
@@ -30,7 +30,7 @@ const standalone=()=>!!(typeof matchMedia==='function'&&matchMedia('(display-mod
 let installPrompt=null;
 const save=()=>{try{accounts.change(privateState());const {favs,collections,recentSongs,...devicePrefs}=prefs;localStorage.setItem(STORE,JSON.stringify(devicePrefs))}catch{toast('Local storage unavailable')}};
 const text=(uk,ro)=>prefs.ui==='ro'?ro:uk,L={uk:'Українська',ru:'Русский',ro:'Română'},code={uk:'UA',ru:'RU',ro:'RO'};
-const words={account:['Профіль','Cont','♙'],search:['Пошук','Căutare','⌕'],home:['Головна','Acasă','⌂'],songs:['Усі пісні','Toate cântările','☷'],categories:['Категорії','Categorii','▦'],authors:['Автори','Autori','♙'],themes:['Теми','Teme','#'],scripture:['Біблійні тексти','Referințe biblice','▤'],favourites:['Обране','Favorite','♡'],collections:['Добірки','Colecții','≡'],settings:['Налаштування','Setări','⚙'],about:['Про збірник','Despre','ⓘ'],presentation:['Проєкція','Proiecție','▣']};
+const words={account:['Профіль','Cont','♙'],search:['Пошук','Căutare','⌕'],home:['Головна','Acasă','⌂'],songs:['Усі пісні','Toate cântările','☷'],popularity:['Рейтинг пісень','Clasamentul cântărilor','↗'],categories:['Категорії','Categorii','▦'],authors:['Автори','Autori','♙'],themes:['Теми','Teme','#'],scripture:['Біблійні тексти','Referințe biblice','▤'],favourites:['Обране','Favorite','♡'],collections:['Добірки','Colecții','≡'],settings:['Налаштування','Setări','⚙'],about:['Про збірник','Despre','ⓘ'],presentation:['Проєкція','Proiecție','▣']};
 const w=k=>text(words[k]?.[0]||k,words[k]?.[1]||k);
 const sort=(arr,key)=>[...arr].sort((a,b)=>key(a).localeCompare(key(b),prefs.lang));
 const avail=s=>Object.keys(s.translations),preferred=s=>[prefs.lang,prefs.ui,'uk','ro','ru'].find(l=>s.translations[l])||avail(s)[0],title=(s,l=preferred(s))=>s.translations[l]?.title||s.translations[preferred(s)].title;
@@ -38,6 +38,15 @@ const songUrl=(s,l)=>A('songs/'+s.id+'/'+s.slug+'/'+(l?'?lang='+l:''));
 const getSong=id=>songs.find(s=>s.id===id),uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const route=()=>decodeURIComponent(location.pathname.slice(base.length)).replace(/(?:index\.html)?\/$/,'').replace(/^\//,'').replace(/index\.html$/,'');
 const params=()=>new URLSearchParams(location.search);
+const isRankingPage=()=>['','home','popularity'].includes(route());
+function selectedRankingYear(){
+ const current=rankingYear(),raw=params().get('year'),year=Number(raw);
+ return route()==='popularity'&&/^\d{4}$/.test(raw||'')&&validRankingYear(year,current)?year:current;
+}
+let rankYear=selectedRankingYear(),popularRanking=popularity.cached(rankYear),popularityState=livePopularity?'loading':'unavailable';
+let rankingRequest=0,displayCalendarYear=rankingYear();
+const rankingUrl=year=>nav('popularity')+'?year='+year;
+
 let filter=params().get('langfilter')||'',categoryFilter=params().get('category')||'',query=params().get('q')||'',selectedCollection=params().get('collection')||'',collectionSearch='',reading={},scrollTimer,beatTimer,wake,offlineUpdater,offlineStatus='…',showMore=false;
 function toast(msg){document.querySelector('.toast')?.remove();let d=document.createElement('div');d.className='toast';d.textContent=msg;document.body.append(d);setTimeout(()=>d.remove(),2700)}
 function nav(k){return A(k==='home'?'':k==='search'?'songs/?view=search':k+'/')}
@@ -63,28 +72,40 @@ function highlight(value,q){
  return str.split(/([\p{L}\p{N}’'ʼ-]+)/gu).map(part=>terms.some(t=>normalize(part).includes(t))?'<mark>'+esc(part)+'</mark>':esc(part)).join('');
 }
 function row(s,match,opens){let l=match?.lang||preferred(s);return '<div class="song-row"><a class="songlink" href="'+songUrl(s,match?.lang||l)+'"><b>'+highlight(title(s,l),query)+'</b><small>'+esc((s.authors||[]).join(', '))+(match?.snippet?' · '+highlight(match.snippet,query):'')+'</small></a><span class="langs" title="'+esc(avail(s).map(x=>L[x]).join(', '))+'">'+avail(s).map(x=>code[x]).join(' · ')+'</span>'+(opens===undefined?'':openingCount(opens))+btn('fav',prefs.favs.includes(s.id)?'♥':'♡','data-id="'+s.id+'" aria-label="'+text('Обране','Favorite')+'"','iconbtn '+(prefs.favs.includes(s.id)?'saved':''))+'</div>'}
+const eyeIcon='<svg class="count-eye" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
 function openingCount(opens){
- if(!allowedPrivate())return btn('locked','🔒','aria-label="'+text('Кількість відкриттів — потрібна реєстрація','Număr de accesări — necesită înregistrare')+'"','open-count locked-count');
+ if(!allowedPrivate()){
+  const label=text('Переглянути кількість відкриттів — потрібна реєстрація','Vezi numărul de accesări — necesită înregistrare');
+  return btn('view-count',eyeIcon,'type="button" aria-label="'+esc(label)+'" title="'+esc(label)+'"','open-count count-button');
+ }
  const value=opens===null?'—':new Intl.NumberFormat(prefs.ui==='ro'?'ro-RO':'uk-UA').format(opens);
  const label=opens===null?text('Кількість відкриттів недоступна','Numărul de accesări este indisponibil'):text('Відкриттів: ','Accesări: ')+value;
- return '<span class="open-count" title="'+esc(label)+'"><span class="sr-only">'+esc(label)+'</span><span aria-hidden="true">· '+esc(value)+'</span></span>';
+ return '<span class="open-count" title="'+esc(label)+'"><span class="sr-only">'+esc(label)+'</span>'+eyeIcon+'<span aria-hidden="true">'+esc(value)+'</span></span>';
 }
 function panel(heading,content,tail=''){return '<section class="panel"><div class="panel-head"><h2>'+esc(heading)+'</h2>'+tail+'</div>'+content+'</section>'}
 function cats(list){return '<div class="directory">'+list.map(c=>'<a href="'+A('songs/?category='+encodeURIComponent(c.id))+'">'+esc(c[prefs.ui])+'<span class="muted">'+songs.filter(s=>s.categories.includes(c.id)).length+'</span></a>').join('')+'</div>'}
-function popularRows(){
+function rankingHeading(year){
+ return text('Найпопулярніші пісні '+year+' року','Cele mai populare cântări din '+year);
+}
+function popularRows(limit=10){
  let note='';
- if(!popularRanking.length){
-  note=popularityState==='loading'?text('Завантажуємо рейтинг…','Se încarcă clasamentul…'):popularityState==='fresh'?text('Рейтинг формується — поки показано нещодавно додані пісні.','Clasamentul se formează — deocamdată sunt afișate cântările adăugate recent.'):text('Рейтинг недоступний — показано нещодавно додані пісні.','Clasamentul este indisponibil — sunt afișate cântările adăugate recent.');
- }else if(popularityState==='unavailable')note=text('Останній доступний рейтинг','Ultimul clasament disponibil');
- const counts=new Map(popularCounts.map(x=>[x.id,x.opens]));
- const known=allowedPrivate()&&(popularCounts.length>0||popularityState==='fresh');
- return (note?'<p class="empty">'+esc(note)+'</p>':'')+(rankedSongs(songs,popularRanking).map(s=>row(s,undefined,known?(counts.get(s.id)||0):null)).join('')||empty(text('Ще немає пісень','Nu există cântări')));
+ if(popularRanking===null){
+  return empty(popularityState==='loading'?text('Завантажуємо рейтинг…','Se încarcă clasamentul…'):text('Рейтинг недоступний. Спробуйте пізніше.','Clasamentul este indisponibil. Încearcă mai târziu.'));
+ }
+ if(popularityState==='unavailable')note=text('Останній доступний рейтинг','Ultimul clasament disponibil');
+ const cachedCounts=accounts.cachedCounts(rankYear),counts=new Map((cachedCounts||[]).map(x=>[x.id,x.opens]));
+ const ranked=rankedSongs(songs,popularRanking,limit);
+ return (note?empty(note):'')+(ranked.length?ranked.map((s,i)=>'<div class="ranked-row"><span class="rank-number" aria-label="'+esc(text('Місце ','Locul ')+(i+1))+'">'+(i+1)+'</span>'+row(s,undefined,allowedPrivate()?(counts.get(s.id)??null):null)+'</div>').join(''):empty(text('Рейтинг за цей рік ще формується.','Clasamentul pentru acest an este în curs de formare.')));
+}
+function rankingPage(){
+ const current=rankingYear(),years=Array.from({length:Math.max(0,current-FIRST_RANKING_YEAR+1)},(_,i)=>current-i);
+ return '<h1>'+esc(w('popularity'))+'</h1><section class="panel"><div class="panel-head ranking-year-head"><h2>'+esc(rankingHeading(rankYear))+'</h2><label class="ranking-year-select">'+text('Рік','Anul')+' <select id="ranking-year" aria-label="'+text('Оберіть рік','Selectează anul')+'">'+years.map(year=>option(String(year),String(year)+(year===current?text(' (поточний)',' (curent)'):''),String(rankYear))).join('')+'</select></label></div><div id="annual-popular">'+popularRows(Infinity)+'</div></section><a class="btn ranking-home" href="'+nav('home')+'">← '+text('На головну','Acasă')+'</a>';
 }
 function home(){
  const c=church[prefs.ui],recent=availableHistory(prefs.recentSongs,songs,5),favourite=availableHistory(prefs.favs,songs,5);
  const personalRows=(items,message)=>items.map(s=>row(s)).join('')||empty(message);
  const shortcuts=['songs','categories','favourites','collections','authors','presentation'];
- return '<section class="hero home-hero"><div><p class="eyebrow">'+esc(c.title)+'</p><h1>'+esc(c.name)+'</h1><p class="locality">'+esc(c.locality)+'</p></div><form class="search-row" id="home-search-form"><input id="home-search" type="search" aria-label="'+w('search')+'" placeholder="'+text('Знайти пісню…','Găsește o cântare…')+'">'+btn('home-search',text('Пошук','Caută'),'type="submit"','primary')+'</form></section><div class="tiles home-tiles">'+shortcuts.map(k=>'<a class="tile" data-key="'+k+'" href="'+nav(k)+'"><span class="ico" aria-hidden="true">'+words[k][2]+'</span><div><strong>'+esc(w(k))+'</strong><small>'+esc(k==='songs'?songs.length+' '+text('пісень','cântări'):k==='categories'?categories.length+' '+text('категорії','categorii'):k==='favourites'&&!allowedPrivate()?'🔒 '+text('Потрібна реєстрація','Necesită cont'):k==='collections'&&!allowedPrivate()?'🔒 '+text('Потрібна реєстрація','Necesită cont'):k==='favourites'?prefs.favs.length+' '+text('збережено','salvate'):k==='collections'?prefs.collections.length+' '+text('добірок','colecții'):'')+'</small></div></a>').join('')+'</div><div class="dashboard-grid"><div class="dashboard-popular">'+panel(text('Найпопулярніші пісні','Cele mai populare cântări'),'<div id="home-popular">'+popularRows()+'</div>','<a href="'+nav('songs')+'">'+esc(w('songs'))+' →</a>')+'</div><div class="dashboard-recent">'+panel(text('Нещодавно відкриті','Deschise recent'),allowedPrivate()?personalRows(recent,text('Відкриті пісні з’являться тут','Cântările deschise vor apărea aici')):gate(false),recent.length?btn('clear-recent',text('Очистити','Șterge'),'','text-button'):'')+'</div><div class="dashboard-favourites">'+panel(w('favourites'),allowedPrivate()?personalRows(favourite,text('Збережіть пісні, натиснувши ♡','Salvează cântări cu ♡')):gate(false),'<a href="'+nav('favourites')+'">'+text('Усі','Toate')+' →</a>')+'</div></div>'+panel(w('categories'),cats(categories.slice(0,8)),'<a href="'+nav('categories')+'">'+text('Усі','Toate')+' →</a>')+(songs.some(s=>s.demo)?'<div class="notice">'+text('Демонстраційні тексти. Замініть їх затвердженим репертуаром перед запуском.','Texte demonstrative. Înlocuiți-le cu repertoriul aprobat înainte de lansare.')+'</div>':'');
+ return '<section class="hero home-hero"><div><p class="eyebrow">'+esc(c.title)+'</p><h1>'+esc(c.name)+'</h1><p class="locality">'+esc(c.locality)+'</p></div><form class="search-row" id="home-search-form"><input id="home-search" type="search" aria-label="'+w('search')+'" placeholder="'+text('Знайти пісню…','Găsește o cântare…')+'">'+btn('home-search',text('Пошук','Caută'),'type="submit"','primary')+'</form></section><div class="tiles home-tiles">'+shortcuts.map(k=>'<a class="tile" data-key="'+k+'" href="'+nav(k)+'"><span class="ico" aria-hidden="true">'+words[k][2]+'</span><div><strong>'+esc(w(k))+'</strong><small>'+esc(k==='songs'?songs.length+' '+text('пісень','cântări'):k==='categories'?categories.length+' '+text('категорії','categorii'):k==='favourites'&&!allowedPrivate()?'🔒 '+text('Потрібна реєстрація','Necesită cont'):k==='collections'&&!allowedPrivate()?'🔒 '+text('Потрібна реєстрація','Necesită cont'):k==='favourites'?prefs.favs.length+' '+text('збережено','salvate'):k==='collections'?prefs.collections.length+' '+text('добірок','colecții'):'')+'</small></div></a>').join('')+'</div><div class="dashboard-grid"><div class="dashboard-popular">'+panel(rankingHeading(rankYear),'<div id="home-popular">'+popularRows()+'</div>','<a href="'+rankingUrl(Math.max(FIRST_RANKING_YEAR,rankYear-1))+'">'+text('Рейтинг за роками','Clasament pe ani')+' →</a>')+'</div><div class="dashboard-recent">'+panel(text('Нещодавно відкриті','Deschise recent'),allowedPrivate()?personalRows(recent,text('Відкриті пісні з’являться тут','Cântările deschise vor apărea aici')):gate(false),recent.length?btn('clear-recent',text('Очистити','Șterge'),'','text-button'):'')+'</div><div class="dashboard-favourites">'+panel(w('favourites'),allowedPrivate()?personalRows(favourite,text('Збережіть пісні, натиснувши ♡','Salvează cântări cu ♡')):gate(false),'<a href="'+nav('favourites')+'">'+text('Усі','Toate')+' →</a>')+'</div></div>'+panel(w('categories'),cats(categories.slice(0,8)),'<a href="'+nav('categories')+'">'+text('Усі','Toate')+' →</a>')+(songs.some(s=>s.demo)?'<div class="notice">'+text('Демонстраційні тексти. Замініть їх затвердженим репертуаром перед запуском.','Texte demonstrative. Înlocuiți-le cu repertoriul aprobat înainte de lansare.')+'</div>':'');
 }
 function songResults(){
  const p=params(),arr=songs.filter(s=>(!filter||s.translations[filter])&&(!categoryFilter||s.categories.includes(categoryFilter))&&(!p.get('tag')||(s.tags||[]).includes(p.get('tag')))&&(!p.get('author')||[...(s.authors||[]),...(s.composers||[]),...Object.values(s.translations).flatMap(t=>t.translators||[])].includes(p.get('author')))&&(!p.get('ref')||(s.scripture||[]).includes(p.get('ref'))));
@@ -161,6 +182,17 @@ function gate(full=true){
  return '<section class="account-gate '+(full?'panel details stack':'')+'"><h2>'+text('Особистий пісенник','Cântări personale')+' 🔒</h2><p>'+text('Після реєстрації та схвалення ви зможете зберігати обране, створювати добірки, синхронізувати історію та переглядати кількість відкриттів пісень.','După înregistrare și aprobare, poți salva favorite, crea colecții, sincroniza istoricul și vedea numărul de accesări.')+'</p>'+(pending?'<p class="muted">'+text('Заявка очікує схвалення.','Cererea așteaptă aprobarea.')+'</p>':blocked?'<p class="muted">'+text('Доступ неактивний.','Acces inactiv.')+'</p>':'')+'<div class="toolbar">'+(p?'<a class="btn primary" href="'+nav('account')+'">'+text('Мій профіль','Contul meu')+'</a>':registrationFull?'<span class="notice">'+text('Реєстрацію закрито: досягнуто ліміту 49 облікових записів.','Înregistrarea este închisă: limita de 49 de conturi a fost atinsă.')+'</span>':btn('account-login',text('Зареєструватися','Înregistrează-te'),'','primary'))+''+(!p?(full&&route()!=='account'?'<a class="btn" href="'+nav('account')+'">'+text('Увійти','Intră')+'</a>':btn('account-login',text('Увійти','Intră'))):'')+'</div></section>';
 }
 function openGate(){location.href=nav('account')}
+function openCountGate(){
+ if(allowedPrivate())return;
+ document.querySelector('#count-gate')?.remove();
+ const p=accounts.profile(),dialog=document.createElement('dialog');
+ dialog.id='count-gate';dialog.className='count-gate';dialog.setAttribute('aria-labelledby','count-gate-title');
+ const message=p?.status==='pending'?text('Ваша заявка очікує схвалення. Після схвалення ви зможете бачити кількість відкриттів.','Cererea ta așteaptă aprobarea. După aprobare vei putea vedea numărul de accesări.'):p?text('Перегляд кількості відкриттів доступний лише після реєстрації та схвалення облікового запису.','Numărul de accesări este disponibil numai după înregistrare și aprobarea contului.'):text('Зареєструйтеся або увійдіть, щоб після схвалення облікового запису переглядати кількість відкриттів пісень.','Înregistrează-te sau autentifică-te pentru a vedea numărul de accesări după aprobarea contului.');
+ dialog.innerHTML='<div class="stack"><h2 id="count-gate-title">'+eyeIcon+' '+text('Кількість переглядів','Număr de accesări')+'</h2><p>'+esc(message)+'</p><div class="count-gate-actions">'+(p?'<a class="btn primary" href="'+nav('account')+'">'+text('Мій профіль','Contul meu')+'</a>':btn('account-login',text('Зареєструватися','Înregistrează-te'),'type="button"','primary')+'<a class="btn" href="'+nav('account')+'">'+text('Увійти','Intră')+'</a>')+'<form method="dialog"><button type="submit" autofocus>'+text('Закрити','Închide')+'</button></form></div></div>';
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+ document.body.append(dialog);dialog.showModal();
+}
 const quickLoginSupported=()=>livePopularity&&passkeysSupported();
 const passkeyLoginButton=()=>quickLoginSupported()?btn('passkey-login',text('Швидкий вхід','Autentificare rapidă'),accountBusy?'disabled':'','primary'):'';
 function passkeyPanel(){
@@ -215,7 +247,7 @@ function operatorUI(){slides=projectorSlides();operator.index=Math.max(0,Math.mi
 function projector(){document.body.style.background='#000';root.innerHTML='<div class="projector"><div class="projector-content"><p class="projector-ready"> </p></div></div>';const session=params().get('session');if(!session)return;let ch=new BroadcastChannel('lyricos-projector-'+session),last=0;let stage=document.querySelector('.projector'),content=stage.firstElementChild;let state;
 function fit(){if(!state)return;const f=state.settings||{},slide=state.slide;stage.style.background=f.bg||'#000';stage.style.color=f.fg||'#fff';stage.style.textAlign=f.align||'center';stage.style.fontWeight=f.weight||'600';stage.style.fontSize=(f.size||58)+'px';content.innerHTML=state.blank||!slide?'':(f.title?'<div class="p-title">'+esc(slide.title)+'</div>':'')+(f.labels?'<div class="p-title">'+esc(slide.label)+'</div>':'')+'<div class="p-lines">'+slide.lines.map(esc).join('\n')+'</div>'+(f.copyright&&slide.footer?'<div class="p-foot">'+esc(slide.footer)+'</div>':'');let size=f.size||58;while(content.scrollHeight>stage.clientHeight-2*parseFloat(getComputedStyle(stage).paddingTop)&&size>12){size-=2;stage.style.fontSize=size+'px'}}
 ch.onmessage=e=>{const d=e.data;if(d.type==='STATE'&&d.seq>=last){last=d.seq;state=d;fit();ch.postMessage({type:'ACK',seq:last})}};ch.postMessage({type:'HELLO'});setInterval(()=>ch.postMessage({type:'HEARTBEAT'}),2000);window.addEventListener('resize',fit);window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f')document.documentElement.requestFullscreen?.().catch(()=>{})});stage.addEventListener('dblclick',()=>document.documentElement.requestFullscreen?.().catch(()=>{}));window.addEventListener('beforeunload',()=>ch.postMessage({type:'CLOSE'}))}
-function render(){const p=route(),k=p.split('/')[0]||'home';if(k==='projector'){projector();return}let content;if(k==='songs'&&p.split('/')[1]){const s=getSong(p.split('/')[1]);content=s?reader(s):empty(text('Пісня не знайдена','Cântare indisponibilă'));document.body.classList.toggle('reader-full',!!reading.full)}else{document.body.classList.remove('reader-full');content=k==='account'?accountPage():['favourites','collections'].includes(k)&&!allowedPrivate()?'<h1>'+w(k)+'</h1>'+gate():k==='home'?home():k==='songs'?list():['categories','authors','themes','scripture'].includes(k)?directory(k):k==='favourites'?'<h1>'+w(k)+'</h1><div class="panel">'+(songs.filter(s=>prefs.favs.includes(s.id)).map(s=>row(s)).join('')||empty(text('Поки немає обраних пісень','Nicio cântare favorită')))+'</div>':k==='collections'?collectionPage():k==='settings'?settings():k==='about'?about():k==='presentation'?operatorUI():empty(text('Сторінку не знайдено','Pagina nu a fost găsită'))}shell(content,k)}
+function render(){const p=route(),k=p.split('/')[0]||'home';if(k==='projector'){projector();return}let content;if(k==='songs'&&p.split('/')[1]){const s=getSong(p.split('/')[1]);content=s?reader(s):empty(text('Пісня не знайдена','Cântare indisponibilă'));document.body.classList.toggle('reader-full',!!reading.full)}else{document.body.classList.remove('reader-full');content=k==='account'?accountPage():['favourites','collections'].includes(k)&&!allowedPrivate()?'<h1>'+w(k)+'</h1>'+gate():k==='home'?home():k==='popularity'?rankingPage():k==='songs'?list():['categories','authors','themes','scripture'].includes(k)?directory(k):k==='favourites'?'<h1>'+w(k)+'</h1><div class="panel">'+(songs.filter(s=>prefs.favs.includes(s.id)).map(s=>row(s)).join('')||empty(text('Поки немає обраних пісень','Nicio cântare favorită')))+'</div>':k==='collections'?collectionPage():k==='settings'?settings():k==='about'?about():k==='presentation'?operatorUI():empty(text('Сторінку не знайдено','Pagina nu a fost găsită'))}shell(content,k)}
 const sNow=()=>getSong(reading.id),cNow=()=>prefs.collections.find(c=>c.id===selectedCollection),rerender=()=>{save();render()};
 function langChange(l){reading.lang=l;reading.second=reading.second===l?'':reading.second;reading.shift=prefs.keys[reading.id]||0;{const p=params();p.set('lang',l);history.replaceState({},'',location.pathname+'?'+p.toString())}rerender()}
 function rememberQuery(q){const clean=String(q||'').trim().slice(0,200);if(clean){prefs.recentSearches=recentItems(prefs.recentSearches,clean,8);save()}}
@@ -243,7 +275,7 @@ document.addEventListener('click',async e=>{
  let b=e.target.closest('[data-action]');if(!b)return;let a=b.dataset.action,id=b.dataset.id,s=sNow(),c=cNow();
 if(['fav','collection-create','collection-delete','rename-collection','collection-add','add-entry','entry-delete','entry-move','launch-collection'].includes(a)&&!allowedPrivate()){openGate();return}
 switch(a){
-case 'locked':openGate();break;
+case 'view-count':openCountGate();break;
 case 'account-login':case 'account-email':case 'passkey-email':try{location.href=await accounts.begin(a==='account-email'?'email':a==='passkey-email'?'passkey-enroll':'login')}catch(e){toast(e.message)}break;
 case 'passkey-login':await passkeyWork('login');break;
 case 'passkey-refresh':await loadPasskeys();break;
@@ -305,14 +337,14 @@ case 'op-order-apply':operator.order=document.querySelector('#op-order').value;o
 });
 document.addEventListener('submit',e=>{if(e.target.id==='home-search-form'){e.preventDefault();submitSearch(document.querySelector('#home-search').value)}else if(e.target.id==='list-search-form'){e.preventDefault();rememberQuery(query);updateFilterParam('q',query);changeQuery(query)}});
 document.addEventListener('input',e=>{const el=e.target;if(el.id==='list-search'){changeQuery(el.value);const global=document.querySelector('#global-search');if(global)global.value=query;updateFilterParam('q',query)}if(el.id==='global-search'&&route()==='songs'){changeQuery(el.value);document.querySelector('#list-search').value=query;updateFilterParam('q',query)}if(el.id==='collection-search'&&allowedPrivate())changeCollectionSearch(el.value);if(el.id==='op-search'){let sel=document.querySelector('#op-song');sel.innerHTML=searchSongs(songs,el.value,categories,tags).map(r=>option(r.song.id,title(r.song),operator.songId)).join('')}});
-document.addEventListener('change',e=>{let x=e.target,v=x.value,id=x.id;if(id==='ui-lang'||id==='ui-setting')prefs.ui=v;else if(id==='pref-lang')prefs.lang=v;else if(id==='appearance')prefs.theme=v;else if(id==='interface-mode'){prefs.interfaceMode=v;showMore=false}else if(id==='visual-style')prefs.visualStyle=v;else if(id==='pref-font')prefs.font=Number(v);else if(id==='language-filter'){filter=v;updateFilterParam('langfilter',filter)}else if(id==='category-filter'){categoryFilter=v;updateFilterParam('category',categoryFilter)}else if(id==='second')reading.second=v;else if(id==='layout')prefs.layout=v;else if(id==='scroll-speed')reading.speed=Number(v);else if(id==='capo')reading.capo=Number(v);else if(id==='notation')prefs.notation=v;else if(id==='accidental')prefs.flat=v==='flat';else if(id==='bpm')reading.bpm=Math.max(30,Math.min(250,Number(v)||76));else if(x.dataset.entryLang){let entry=cNow().entries.find(y=>y.id===x.dataset.entryLang);entry.lang=v;delete entry.order}else if(x.dataset.entryKey){cNow().entries.find(y=>y.id===x.dataset.entryKey).shift=Number(v)}else if(x.dataset.entryOrder){let entry=cNow().entries.find(y=>y.id===x.dataset.entryOrder),t=getSong(entry.songId)?.translations[entry.lang],order=v.split(',').map(x=>x.trim()).filter(Boolean);if(order.length&&order.every(id=>t.sections.some(s=>s.id===id)))entry.order=order;else toast(text('Невідомий ID секції','ID de secțiune necunoscut'))}else if(id.startsWith('op-')){let k=id.slice(3);if(k==='song'){operator.songId=v;operator.collectionId='';operator.lang=preferred(getSong(v));operator.order='';operator.index=0}else if(k==='collection'){operator.collectionId=v;operator.index=0}else if(k==='lang'){operator.lang=v;operator.order='';operator.index=0}else if(k==='lines'||k==='size'){operator[k]=Math.max(k==='lines'?1:20,Math.min(k==='lines'?12:120,Number(v)||4))}else if(['title','labels','copyright'].includes(k))operator[k]=x.checked;else if(['second','weight','align','fg','bg'].includes(k))operator[k]=v;else return;refreshOp();return}else return;rerender()});
+document.addEventListener('change',e=>{let x=e.target,v=x.value,id=x.id;if(id==='ranking-year'){if(validRankingYear(Number(v)))location.href=rankingUrl(Number(v));return}if(id==='ui-lang'||id==='ui-setting')prefs.ui=v;else if(id==='pref-lang')prefs.lang=v;else if(id==='appearance')prefs.theme=v;else if(id==='interface-mode'){prefs.interfaceMode=v;showMore=false}else if(id==='visual-style')prefs.visualStyle=v;else if(id==='pref-font')prefs.font=Number(v);else if(id==='language-filter'){filter=v;updateFilterParam('langfilter',filter)}else if(id==='category-filter'){categoryFilter=v;updateFilterParam('category',categoryFilter)}else if(id==='second')reading.second=v;else if(id==='layout')prefs.layout=v;else if(id==='scroll-speed')reading.speed=Number(v);else if(id==='capo')reading.capo=Number(v);else if(id==='notation')prefs.notation=v;else if(id==='accidental')prefs.flat=v==='flat';else if(id==='bpm')reading.bpm=Math.max(30,Math.min(250,Number(v)||76));else if(x.dataset.entryLang){let entry=cNow().entries.find(y=>y.id===x.dataset.entryLang);entry.lang=v;delete entry.order}else if(x.dataset.entryKey){cNow().entries.find(y=>y.id===x.dataset.entryKey).shift=Number(v)}else if(x.dataset.entryOrder){let entry=cNow().entries.find(y=>y.id===x.dataset.entryOrder),t=getSong(entry.songId)?.translations[entry.lang],order=v.split(',').map(x=>x.trim()).filter(Boolean);if(order.length&&order.every(id=>t.sections.some(s=>s.id===id)))entry.order=order;else toast(text('Невідомий ID секції','ID de secțiune necunoscut'))}else if(id.startsWith('op-')){let k=id.slice(3);if(k==='song'){operator.songId=v;operator.collectionId='';operator.lang=preferred(getSong(v));operator.order='';operator.index=0}else if(k==='collection'){operator.collectionId=v;operator.index=0}else if(k==='lang'){operator.lang=v;operator.order='';operator.index=0}else if(k==='lines'||k==='size'){operator[k]=Math.max(k==='lines'?1:20,Math.min(k==='lines'?12:120,Number(v)||4))}else if(['title','labels','copyright'].includes(k))operator[k]=x.checked;else if(['second','weight','align','fg','bg'].includes(k))operator[k]=v;else return;refreshOp();return}else return;rerender()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&reading.full){reading.full=false;render()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.querySelector('#global-search')?.focus()}if(e.key==='Enter'&&e.target.id==='global-search'){e.preventDefault();submitSearch(e.target.value)}if(e.key==='Escape'&&showMore){showMore=false;render()}if(route()==='presentation'&&!['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();operator.index+=e.key==='ArrowRight'?1:-1;refreshOp()}else if(e.key.toLowerCase()==='b'){operator.blank=!operator.blank;refreshOp()}}});
 if('serviceWorker' in navigator&&route()!=='projector'){
  const opened=Date.now();
  let interacted=false,session;
  try{session=sessionStorage}catch{}
  for(const event of ['pointerdown','keydown','input','touchstart'])document.addEventListener(event,()=>{interacted=true},{once:true,capture:true});
- const safeRoutes=new Set(['','home','songs','categories','authors','themes','scripture','favourites','settings','about']);
+ const safeRoutes=new Set(['','home','songs','popularity','categories','authors','themes','scripture','favourites','settings','about']);
  offlineUpdater=startOfflineUpdates({
   serviceWorker:navigator.serviceWorker,scriptURL:A('sw.js'),pageVersion:version,storage:session,
   canAutoReload:()=>!interacted&&Date.now()-opened<60000&&document.visibilityState!=='hidden'&&safeRoutes.has(route()),
@@ -324,7 +356,7 @@ if(typeof window!=='undefined'){
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;if(route()==='settings')render()});
  window.addEventListener('appinstalled',()=>{installPrompt=null;if(route()==='settings')render()});
  deviceQuery?.addEventListener?.('change',()=>{if(prefs.interfaceMode==='auto'){showMore=false;document.body.dataset.interface=interfaceMode();document.querySelector('#mobile-more')?.remove();document.querySelector('.menu-shade')?.remove();document.querySelector('[data-action="more"]')?.setAttribute('aria-expanded','false')}});
- window.addEventListener('pageshow',e=>{if(!e.persisted)return;try{const latest=JSON.parse(localStorage.getItem(STORE)||'{}');prefs={...prefs,...latest};applyPrivate();void accounts.refresh().catch(()=>{})}catch{}if(route()!=='projector'&&route()!=='presentation'){render();if(!route()||route()==='home')refreshPopularity()}});
+ window.addEventListener('pageshow',e=>{if(!e.persisted)return;try{const latest=JSON.parse(localStorage.getItem(STORE)||'{}');prefs={...prefs,...latest};applyPrivate();void accounts.refresh().catch(()=>{})}catch{}if(route()!=='projector'&&route()!=='presentation'){render();if(isRankingPage())refreshPopularity()}});
 }
 let redirectingHome=false;
 if(route()==='account'&&location.hash?.startsWith('#code=')){
@@ -333,23 +365,43 @@ if(route()==='account'&&location.hash?.startsWith('#code=')){
 }
 accountBooted=!redirectingHome;
 if(livePopularity&&['account','favourites','collections'].includes(route())&&!accounts.profile())void accounts.availability().then(r=>{registrationFull=!!r.registrationFull;if(registrationFull)render()}).catch(()=>{});
-void accounts.refresh().then(()=>{if(!redirectingHome&&route()==='account')void loadPasskeys();if(route().startsWith('songs/'))rememberReading();if(!route()||route()==='home')refreshPopularity()}).catch(()=>{});
+void accounts.refresh().then(()=>{if(!redirectingHome&&route()==='account')void loadPasskeys();if(route().startsWith('songs/'))rememberReading();if(isRankingPage())refreshPopularity()}).catch(()=>{});
 if(typeof window!=='undefined')window.addEventListener('online',()=>{void accounts.refresh().then(refreshPopularity).catch(()=>{})});
-if(typeof window!=='undefined'){window.addEventListener('focus',()=>{void accounts.refresh().catch(()=>{});if(!allowedPrivate()){applyPrivate();render()}});setInterval(()=>{if(document.visibilityState!=='hidden'&&accounts.profile())void accounts.refresh().then(()=>{if(!route()||route()==='home')refreshPopularity()}).catch(()=>{})},120000)}
+if(typeof window!=='undefined'){window.addEventListener('focus',()=>{void accounts.refresh().catch(()=>{});if(!allowedPrivate()){applyPrivate();render()}});setInterval(()=>{if(document.visibilityState!=='hidden'&&accounts.profile())void accounts.refresh().then(()=>{if(isRankingPage())refreshPopularity()}).catch(()=>{})},120000)}
 if(typeof window!=='undefined')window.addEventListener('storage',e=>{if(e.key==='lyricos-account-v1'){let a,b;try{a=JSON.parse(e.oldValue||'null');b=JSON.parse(e.newValue||'null')}catch{}if(a?.token!==b?.token||a?.profile?.status!==b?.profile?.status)location.reload()}});
 if(route()==='songs'&&query.trim())rememberQuery(query);
 if(route().startsWith('songs/'))rememberReading();
 if(!redirectingHome)render();
 function refreshPopularity(){
+ if(!isRankingPage())return;
+ const nextYear=selectedRankingYear(),current=rankingYear();
+ if(nextYear!==rankYear||current!==displayCalendarYear){
+  displayCalendarYear=current;rankYear=nextYear;popularRanking=popularity.cached(rankYear);popularityState=livePopularity?'loading':'unavailable';render();
+ }
  if(!livePopularity)return;
- const token=accounts.token();return popularity.load(token).then(result=>{popularRanking=result.ranking;if(token&&accounts.token()===token&&result.counts!==null){popularCounts=result.counts;accounts.setCounts(result.counts)}popularityState='fresh'},()=>{popularityState='unavailable'}).finally(()=>{
-  const section=document.querySelector('#home-popular');if(section)section.innerHTML=popularRows();
+ const request=++rankingRequest,year=rankYear,token=accounts.token();
+ return popularity.load(token,year).then(result=>{
+  if(request!==rankingRequest||year!==rankYear)return;
+  popularRanking=result.ranking;
+  if(token&&accounts.token()===token)accounts.setCounts(year,result.counts);
+  popularityState='fresh';
+ },()=>{if(request===rankingRequest&&year===rankYear)popularityState='unavailable'}).finally(()=>{
+  if(request!==rankingRequest||year!==rankYear)return;
+  const homeSection=document.querySelector('#home-popular'),archiveSection=document.querySelector('#annual-popular');
+  if(homeSection)homeSection.innerHTML=popularRows();
+  if(archiveSection)archiveSection.innerHTML=popularRows(Infinity);
  });
+}
+// A page kept open across midnight must switch to the new Kyiv calendar year,
+// even for guests. A historical year selected explicitly stays selected.
+if(typeof window!=='undefined'){
+ const checkYear=()=>{if(isRankingPage()&&displayCalendarYear!==rankingYear())void refreshPopularity()};
+ setInterval(checkYear,15000);window.addEventListener('focus',checkYear);document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')checkYear()});
 }
 // Only the real public site reports opening events. Rerenders and language changes do not count.
 if(livePopularity){
  const page=route();
- if(!page||page==='home')refreshPopularity();
+ if(isRankingPage())refreshPopularity();
  else if(page.startsWith('songs/')){
   const opened=getSong(page.split('/')[1]);
   if(opened){
