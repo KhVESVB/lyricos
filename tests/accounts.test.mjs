@@ -97,3 +97,111 @@ test('exactly 49 registration slots including pending and suspended; concurrent 
  assert.equal((await h.api('register',{token:unused.token,data:{firstName:'First',lastName:'Last',phone:'+1 555 012 1234',consent:true}})).status,200);
  assert.equal((await managerList(h.env.ACCOUNTS)).length,49);
 });
+
+// Exercise the actual verifier using a synthetic WebAuthn authenticator that
+// generates an independent P-256 keypair and signs assertions with it.
+import {generateKeyPairSync,createHash,randomBytes,sign} from 'node:crypto';
+import {isoCBOR} from '@simplewebauthn/server/helpers';
+function virtualPasskey(){
+ const {privateKey,publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+ const jwk=publicKey.export({format:'jwk'}),id=randomBytes(32),idJSON=id.toString('base64url');
+ const cose=isoCBOR.encode(new Map([[1,2],[3,-7],[-1,1],[-2,Buffer.from(jwk.x,'base64url')],[-3,Buffer.from(jwk.y,'base64url')]]));
+ const rpHash=createHash('sha256').update(new URL(ORIGIN).hostname).digest();
+ let userHandle,counter=0;
+ const client=(type,challenge,origin)=>Buffer.from(JSON.stringify({type,challenge,origin,crossOrigin:false}));
+ function header(flags,count){const b=Buffer.alloc(5);b[0]=flags;b.writeUInt32BE(count,1);return Buffer.concat([rpHash,b])}
+ return {
+  id:idJSON,
+  create(options,{origin=ORIGIN,uv=true}={}){
+   userHandle=options.user.id;const len=Buffer.alloc(2);len.writeUInt16BE(id.length);
+   const authData=Buffer.concat([header(0x41|(uv?4:0),0),Buffer.alloc(16),len,id,cose]);
+   const att=isoCBOR.encode(new Map([['fmt','none'],['authData',authData],['attStmt',new Map()]]));
+   return {id:idJSON,rawId:idJSON,type:'public-key',clientExtensionResults:{},response:{clientDataJSON:client('webauthn.create',options.challenge,origin).toString('base64url'),attestationObject:Buffer.from(att).toString('base64url'),transports:['internal']}};
+  },
+  assert(options,{origin=ORIGIN,uv=true,handle=userHandle,key=privateKey}={}){
+   const auth=header(1|(uv?4:0),++counter),cd=client('webauthn.get',options.challenge,origin);
+   const sig=sign('sha256',Buffer.concat([auth,createHash('sha256').update(cd).digest()]),key);
+   return {id:idJSON,rawId:idJSON,type:'public-key',clientExtensionResults:{},response:{clientDataJSON:cd.toString('base64url'),authenticatorData:auth.toString('base64url'),signature:sig.toString('base64url'),userHandle:handle}};
+  }
+ };
+}
+test('passkeys require approved account and recent verified email, authenticate cryptographic assertions and revoke sessions',async()=>{
+ const h=harness(),a=await h.registered('one@example.test','one'),b=await h.registered('two@example.test','two');
+ const key=virtualPasskey();
+ const post=(p,data={},token)=>h.api('passkeys/'+p,{token,data});
+ const options=async(p,token)=>{const r=await post(p,{},token);assert.equal(r.status,200,await r.clone().text());return (await r.json()).options};
+ assert.equal((await post('register-options',{},a.token)).status,403);
+ await managerAction(h.env.ACCOUNTS,a.profile.id,'approve','staff@example.test');
+ await managerAction(h.env.ACCOUNTS,b.profile.id,'approve','staff@example.test');
+ // An enrollment challenge is bound to the exact user's email-verified session.
+ const reg=await options('register-options',a.token);
+ const response=key.create(reg);
+ const payload={challenge:reg.challenge,response};
+ assert.equal((await post('register',payload,b.token)).status,401);
+ const added=await post('register',payload,a.token);assert.equal(added.status,200,await added.clone().text());
+ assert.equal((await added.json()).passkeys[0].id,key.id);
+ assert.equal((await post('register',payload,a.token)).status,401);
+ assert.deepEqual((await h.api('passkeys',{token:b.token}).then(r=>r.json())).passkeys,[]);
+ const second=await options('register-options',a.token);
+ const noUV=virtualPasskey();assert.equal((await post('register',{challenge:second.challenge,response:noUV.create(second,{uv:false})},a.token)).status,400);
+ const wrongOrigin=await options('register-options',a.token);
+ assert.equal((await post('register',{challenge:wrongOrigin.challenge,response:virtualPasskey().create(wrongOrigin,{origin:'https://evil.example'})},a.token)).status,400);
+ const bad=async(overrides)=>{const opts=await options('login-options');return post('login',{challenge:opts.challenge,response:key.assert(opts,overrides)})};
+ assert.equal((await bad({origin:'https://evil.example'})).status,401);
+ assert.equal((await bad({uv:false})).status,401);
+ assert.equal((await bad({handle:'d3Jvbmc'})).status,401);
+ assert.equal((await bad({key:generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey})).status,401);
+ const auth=await options('login-options');
+ const signed={challenge:auth.challenge,response:key.assert(auth)};
+ const login=await post('login',signed);assert.equal(login.status,200,await login.clone().text());
+ const session=await login.json();assert.equal(session.profile.id,a.profile.id);
+ assert.equal((await h.api('me',{token:session.token})).status,200);
+ assert.equal((await post('login',signed)).status,401);
+ assert.equal((await post('register-options',{},session.token)).status,403);
+ assert.equal((await post('remove',{id:key.id},session.token)).status,403);
+ await managerAction(h.env.ACCOUNTS,a.profile.id,'suspend','staff@example.test');
+ assert.equal((await bad({})).status,401);
+ assert.equal((await h.api('sync',{token:session.token,data:{ops:[]}})).status,403);
+ await managerAction(h.env.ACCOUNTS,a.profile.id,'reactivate','staff@example.test');
+ assert.equal((await post('remove',{id:key.id},b.token)).status,404);
+ const removed=await post('remove',{id:key.id},a.token);assert.equal(removed.status,200);
+ assert.equal((await h.api('me',{token:session.token})).status,401);
+ assert.equal((await bad({})).status,401);
+ assert.equal((await h.api('me',{token:a.token})).status,200);
+});
+test('expired enrollment grants and challenges are rejected, account deletion removes passkeys',async()=>{
+ const h=harness(),a=await h.registered('one@example.test','one');
+ await managerAction(h.env.ACCOUNTS,a.profile.id,'approve','staff@example.test');
+ const post=(p,data={},token)=>h.api('passkeys/'+p,{token,data});
+ const key=virtualPasskey(),reg=(await post('register-options',{},a.token).then(r=>r.json())).options;
+ await h.env.ACCOUNTS.prepare('UPDATE public_passkey_challenges SET expires=0').run();
+ assert.equal((await post('register',{challenge:reg.challenge,response:key.create(reg)},a.token)).status,401);
+ await h.env.ACCOUNTS.prepare('UPDATE public_passkey_email_auth SET expires=0').run();
+ assert.equal((await post('register-options',{},a.token)).status,403);
+ const refreshed=await h.verified('one@example.test','one'),opts=(await post('register-options',{},refreshed.token).then(r=>r.json())).options;
+ assert.equal((await post('register',{challenge:opts.challenge,response:key.create(opts)},refreshed.token)).status,200);
+ await managerAction(h.env.ACCOUNTS,a.profile.id,'delete','staff@example.test');
+ assert.equal((await h.env.ACCOUNTS.prepare('SELECT COUNT(*) AS count FROM public_passkeys').first()).count,0);
+ const login=(await post('login-options').then(r=>r.json())).options;
+ assert.equal((await post('login',{challenge:login.challenge,response:key.assert(login)})).status,401);
+});
+
+test('client passkey sign-in uses a server challenge and anonymous verifier request then restores account state',async()=>{
+ const data={favs:['a'],collections:[],recentSongs:[]},profile={id:'device-test',status:'active',expires:Date.now()/1000+3600};
+ const calls=[],saved=new Map(),storage={getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
+ const options={challenge:'challenge'},response={id:'test-response'};
+ globalThis.SimpleWebAuthnBrowser={browserSupportsWebAuthn:()=>true,startAuthentication:async args=>{assert.equal(args.optionsJSON,options);return response}};
+ try{
+  const accounts=createAccounts({storage,fetcher:async(url,opts)=>{
+   const path=url.split('/v1/account/')[1];calls.push({path,headers:opts.headers,body:opts.body?JSON.parse(opts.body):null});
+   const result=path==='passkeys/login-options'?{options}:path==='passkeys/login'?{profile,token:'a'.repeat(64)}:{profile,state:data};
+   return {ok:true,json:async()=>result};
+  }});
+  assert.equal(await accounts.passkeySignIn(),true);
+  assert.equal(calls[0].path,'passkeys/login-options');assert.equal(calls[0].headers.Authorization,undefined);
+  assert.equal(calls[1].path,'passkeys/login');assert.equal(calls[1].headers.Authorization,undefined);
+  assert.deepEqual(calls[1].body,{challenge:'challenge',response});
+  assert.equal(calls[2].headers.Authorization,'Bearer '+'a'.repeat(64));
+  assert.deepEqual(accounts.state(),data);
+ }finally{delete globalThis.SimpleWebAuthnBrowser}
+});
