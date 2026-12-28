@@ -94,16 +94,16 @@ test('collection song picker filters immediately, handles empty results, and add
 
 test('successful approved-user login returns home; registration, inactive states, manual profiles and email changes stay on profile',()=>{
  execFileSync(process.execPath,['build.mjs'],{env:{...process.env,BASE_PATH:'/lyricos/'}});
- for(const scenario of ['active','incomplete','pending','suspended','manual','email']){
+ for(const scenario of ['active','incomplete','pending','suspended','manual','email','passkey-enroll']){
   const script=`
    import assert from 'node:assert/strict';
    import fs from 'node:fs';
    const scenario=${JSON.stringify(scenario)},data=JSON.parse(fs.readFileSync('dist/data.json','utf8'));
-   const profile={id:'test',status:['manual','email'].includes(scenario)?'active':scenario,email:'user@example.test',expires:Date.now()/1000+3600};
+   const profile={id:'test',status:['manual','email','passkey-enroll'].includes(scenario)?'active':scenario,email:'user@example.test',expires:Date.now()/1000+3600};
    const state={favs:[],collections:[],recentSongs:[]};
    const account={token:'a'.repeat(64),profile,state,pending:[],verifiedAt:Date.now(),counts:[]};
    const saved=new Map(['manual','email'].includes(scenario)?[['lyricos-account-v1',JSON.stringify(account)]]:[]);
-   const flow=new Map([['lyricos-login-flow-v1',JSON.stringify({mode:scenario==='email'?'email':'login',state:'state',verifier:'verifier',at:Date.now(),userId:'test'})]]);
+   const flow=new Map([['lyricos-login-flow-v1',JSON.stringify({mode:['email','passkey-enroll'].includes(scenario)?scenario:'login',state:'state',verifier:'verifier',at:Date.now(),userId:'test'})]]);
    const storage=map=>({getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
    const root={innerHTML:''};let redirect='',cleared=false;
    globalThis.location={origin:'https://khvesvb.github.io',pathname:'/lyricos/account/',search:'',hash:scenario==='manual'?'':'#code=test&state=state',href:'https://khvesvb.github.io/lyricos/account/',replace:url=>{redirect=url}};
