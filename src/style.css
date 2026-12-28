@@ -186,3 +186,10 @@ body[data-interface=desktop] .dashboard-grid{grid-template-rows:max-content 1fr}
 #account-form label{display:grid;gap:.35rem;max-width:34rem}
 #account-form label:has(input[type=checkbox]){display:flex;align-items:start;max-width:none}
 body[data-interface=mobile] .account-link{font-size:.75rem;padding:.35rem .5rem}
+
+/* Find and add songs without leaving the selected collection. */
+.collection-picker{gap:8px}
+.collection-picker-actions{flex-wrap:nowrap}
+.collection-picker-actions select{flex:1;min-width:0;width:100%}
+.collection-picker-actions button{flex-shrink:0}
+#collection-search-status:empty{display:none}
