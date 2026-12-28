@@ -1,3 +1,4 @@
+import {listPasskeys,registrationOptions,registerPasskey,removePasskey,loginOptions,loginPasskey} from './passkeys.mjs';
 import {ORIGIN,AccountError,fail,ensure,consumeTicket,exchange,session,profile,publicState,contact,run,get,now,sync,capacity,register} from './store.mjs';
 const cors={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':ORIGIN,'Vary':'Origin','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 const reply=(status,obj,extra={})=>new Response(obj===null?null:JSON.stringify(obj),{status,headers:{...cors,...extra}});
@@ -16,8 +17,11 @@ export async function accountAPI(req,env,allowed){
   if(path==='/v1/account/health'&&req.method==='GET')return reply(db?200:503,db?{configured:true,registrationFull:(await capacity(db)).available===0}:{configured:false});
   await ensure(db);const method=req.method;
   if(path==='/v1/account/exchange'&&method==='POST'){const d=await read(req);return reply(200,await exchange(db,await consumeTicket(db,d.code,d.verifier)))}
+  if(path==='/v1/account/passkeys/login-options'&&method==='POST'){await read(req);return reply(200,await loginOptions(db))}
+  if(path==='/v1/account/passkeys/login'&&method==='POST')return reply(200,await loginPasskey(db,await read(req)));
   const u=await session(db,req);
   if(path==='/v1/account/me'&&method==='GET')return reply(200,{profile:profile(u),...(u.status==='active'?{state:publicState(u)}:{})});
+  if(path==='/v1/account/passkeys'&&method==='GET'){if(u.status!=='active')fail(403,'Account approval required');return reply(200,await listPasskeys(db,u))}
   if(method!=='POST')fail(405,'Method not allowed');
   const d=await read(req);
   if(path==='/v1/account/logout'){await run(db,'DELETE FROM public_sessions WHERE token_hash=?',u.hash);return reply(200,{ok:true})}
@@ -25,6 +29,9 @@ export async function accountAPI(req,env,allowed){
    return reply(200,{profile:profile(await register(db,u,d))});
   }
   if(u.status!=='active')fail(403,'Account approval required');
+  if(path==='/v1/account/passkeys/register-options')return reply(200,await registrationOptions(db,u));
+  if(path==='/v1/account/passkeys/register')return reply(200,await registerPasskey(db,u,d));
+  if(path==='/v1/account/passkeys/remove')return reply(200,await removePasskey(db,u,d));
   if(path==='/v1/account/sync')return reply(200,{state:await sync(db,u,d.ops,allowed)});
   if(path==='/v1/account/profile'){
    const c=contact(d),row=await get(db,"UPDATE public_users SET first_name=?,last_name=?,phone=? WHERE id=? AND status='active' RETURNING *",c.firstName,c.lastName,c.phone,u.id);
@@ -36,7 +43,10 @@ export async function accountAPI(req,env,allowed){
    if(await get(db,'SELECT id FROM public_users WHERE email=?',t.email))fail(409,'Email already registered');
    const row=await get(db,"UPDATE public_users SET email=?,subject=? WHERE id=? AND status='active' AND NOT EXISTS(SELECT 1 FROM public_users WHERE email=?) RETURNING *",t.email,t.subject,u.id,t.email);
    if(!row)fail(409,'Email unavailable');
+   await run(db,'DELETE FROM public_passkeys WHERE user_id=?',u.id);
    await run(db,'DELETE FROM public_sessions WHERE user_id=? AND token_hash<>?',u.id,u.hash);
+   await run(db,'DELETE FROM public_passkey_sessions WHERE session_hash=?',u.hash);
+   await run(db,'INSERT INTO public_passkey_email_auth VALUES(?,?) ON CONFLICT(session_hash) DO UPDATE SET expires=excluded.expires',u.hash,now()+15*60);
    return reply(200,{profile:profile({...row,expires:u.expires})});
   }
   if(path==='/v1/account/delete-request'){
