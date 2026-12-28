@@ -75,7 +75,7 @@ export function createAccounts({storage,sessionStorage,fetcher=fetch,now=Date.no
    const data={code:f.get('code'),verifier:flow.verifier};
    if(flow.mode==='email'){if(!active()||flow.userId!==value.profile.id)throw Error('Sign in again');const r=await request('email',data);value.profile=r.profile;value.verifiedAt=now()}
    else{const r=await request('exchange',data,null);value={token:r.token,profile:r.profile,verifiedAt:now(),state:empty(),pending:[],counts:[]}}
-   persist();notify();await refresh();return true;
+   persist();notify();await refresh();return flow.mode==='email'?'email':'login';
   },
   async update(path,data){const r=await request(path,data);value.profile=r.profile;value.verifiedAt=now();persist();notify();return r.profile},
   async logout(){if(!value)return;if(value.pending?.length)await refresh();if(value.pending?.length)throw Error('Unsynchronized changes');await request('logout',{});clear()},
