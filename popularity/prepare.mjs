@@ -13,10 +13,8 @@ if(process.argv.includes('--cloudflare-build')){
  const config=JSON.parse(await fs.readFile(new URL('./wrangler.example.jsonc',import.meta.url),'utf8'));
  config.d1_databases[0].database_id=id;
  const accountsId=process.env.ACCOUNTS_DATABASE_ID?.trim();
- if(accountsId){
-  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(accountsId)||accountsId===id)throw Error('ACCOUNTS_DATABASE_ID must be a separate accounts database UUID');
-  config.d1_databases.push({binding:'ACCOUNTS',database_name:'lyricos-accounts',database_id:accountsId});
- }
+ if(!accountsId||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(accountsId)||accountsId===id)throw Error('Set ACCOUNTS_DATABASE_ID to the separate lyricos-accounts database UUID; refusing to deploy without the registered-user binding.');
+ config.d1_databases.push({binding:'ACCOUNTS',database_name:'lyricos-accounts',database_id:accountsId});
 
  await fs.writeFile(new URL('./wrangler.jsonc',import.meta.url),JSON.stringify(config,null,2)+'\n');
 }
