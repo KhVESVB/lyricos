@@ -28,6 +28,7 @@ export function diff(before,after,makeId=()=>crypto.randomUUID()){
  }
  return ops;
 }
+export function passkeysSupported(){try{return !!globalThis.SimpleWebAuthnBrowser?.browserSupportsWebAuthn()}catch{return false}}
 export function createAccounts({storage,sessionStorage,fetcher=fetch,now=Date.now,notify=()=>{}}={}){
  let value=null,busy=null;try{value=JSON.parse(storage?.getItem(KEY)||'null')}catch{}
  const persist=()=>{try{if(value)storage?.setItem(KEY,JSON.stringify(value));else storage?.removeItem(KEY)}catch{}};
@@ -75,7 +76,23 @@ export function createAccounts({storage,sessionStorage,fetcher=fetch,now=Date.no
    const data={code:f.get('code'),verifier:flow.verifier};
    if(flow.mode==='email'){if(!active()||flow.userId!==value.profile.id)throw Error('Sign in again');const r=await request('email',data);value.profile=r.profile;value.verifiedAt=now()}
    else{const r=await request('exchange',data,null);value={token:r.token,profile:r.profile,verifiedAt:now(),state:empty(),pending:[],counts:[]}}
-   persist();notify();await refresh();return flow.mode==='email'?'email':'login';
+   persist();notify();await refresh();return ['email','passkey-enroll'].includes(flow.mode)?flow.mode:'login';
+  },
+  passkeys:()=>request('passkeys'),
+  async passkeyRegister(){
+   if(!passkeysSupported()||!active())throw Error('Passkeys unavailable');
+   const {options}=await request('passkeys/register-options',{});
+   const response=await globalThis.SimpleWebAuthnBrowser.startRegistration({optionsJSON:options});
+   return request('passkeys/register',{challenge:options.challenge,response});
+  },
+  async passkeyRemove(id){return request('passkeys/remove',{id})},
+  async passkeySignIn(){
+   if(!passkeysSupported())throw Error('Passkeys unavailable');
+   const {options}=await request('passkeys/login-options',{},null);
+   const response=await globalThis.SimpleWebAuthnBrowser.startAuthentication({optionsJSON:options});
+   const r=await request('passkeys/login',{challenge:options.challenge,response},null);
+   value={token:r.token,profile:r.profile,verifiedAt:now(),state:empty(),pending:[],counts:[]};
+   persist();notify();await refresh();return active();
   },
   async update(path,data){const r=await request(path,data);value.profile=r.profile;value.verifiedAt=now();persist();notify();return r.profile},
   async logout(){if(!value)return;if(value.pending?.length)await refresh();if(value.pending?.length)throw Error('Unsynchronized changes');await request('logout',{});clear()},
